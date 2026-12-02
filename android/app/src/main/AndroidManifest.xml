@@ -2,6 +2,9 @@
     <!-- Release builds need network for Supabase auth. Flutter only adds
          INTERNET to the debug/profile manifests. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Health Vault document scanner (falls back to an in-app camera without Google Play services). -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <!-- Walk nudges: re-create scheduled notifications after a reboot.
          POST_NOTIFICATIONS is declared by flutter_local_notifications.
          Nudges are scheduled inexactly (no exact alarm needed). -->

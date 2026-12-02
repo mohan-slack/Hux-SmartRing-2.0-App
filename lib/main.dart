@@ -2,7 +2,10 @@
 /// file where the swap happens. Everything else talks to interfaces
 /// (RingAdapter, HealthStore) and never needs to change.
 
-import 'package:flutter/material.dart';
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
@@ -11,6 +14,8 @@ import 'core/auth/supabase_auth_service.dart';
 import 'core/auth/supabase_config.dart';
 import 'core/food/meal_analyzer.dart';
 import 'core/environment/environment_service.dart';
+import 'core/nudges/notification_budget.dart';
+import 'core/ring/health_adapter/health_kit_changes.dart';
 import 'core/nudges/notifier.dart';
 import 'core/nudges/nudge_service.dart';
 import 'core/cycle/cycle_service.dart';
@@ -32,6 +37,9 @@ import 'core/nudges/smart_notifier.dart';
 import 'core/sync/sync_service.dart';
 import 'widgets/hux_intro.dart';
 import 'core/coach/coach_service.dart';
+import 'core/vault/doc_reader.dart';
+import 'core/vault/vault_crypto.dart';
+import 'core/vault/vault_service.dart';
 
 /// Which [RingAdapter] to wire up — 'mock' (simulated demo data) or
 /// 'health' (Apple Health / Health Connect, the v1 launch source). Pass
@@ -72,7 +80,14 @@ Future<void> main() async {
   switch (_sourceEnv) {
     case 'health':
       dataSource = RingDataSource.health;
-      ring = HealthStoreRingAdapter(onReport: HealthSourcesStore(store).add);
+      ring = HealthStoreRingAdapter(
+        onReport: HealthSourcesStore(store).add,
+        // Android: catch nights that arrive late or get deleted (Health Connect change tokens).
+        readChangesToken: () => store.readSetting('hc_sleep_changes_token_v1'),
+        writeChangesToken: (t) => store.writeSetting('hc_sleep_changes_token_v1', t ?? ''),
+        // iPhone: the same, from a HealthKit anchored query (AppDelegate.swift).
+        iosSleepChanges: HealthKitChanges.sleep,
+      );
     default:
       // chaosMode is off for this demo build so behaviour stays
       // predictable; flip it on locally to exercise the reconnect/
@@ -121,8 +136,20 @@ Future<void> main() async {
 
   final mealAnalyzer = RemoteMealAnalyzer(invokeFunction);
   // Quiet hours follow your sleep; see core/nudges/smart_notifier.dart.
-  final notifier = SmartNotifier(LocalNotifier(), store);
+  // Medicines first when iOS's 64-reminder limit is near; see notification_budget.dart.
+  final budget = BudgetNotifier(LocalNotifier(), store);
+  budget.reconcile().catchError((Object _) {});
+  final notifier = SmartNotifier(budget, store);
   final nudgeService = NudgeService(store, notifier);
+  // Health Vault: encrypted records next to the database (not backed up).
+  final vaultService = VaultService(
+    store,
+    AesGcmVaultCipher.device(),
+    DirVaultFiles(() async => Directory(p.join(p.dirname(dbPath), 'hux-vault'))),
+    notifier: notifier,
+  );
+  // Medicine courses end by themselves: re-plan on every start.
+  vaultService.syncReminders().catchError((Object _) {});
   // Air & heat (Open-Meteo) through the HUX backend function `air-heat`:
   // the commercial API key stays on the server (secret OPEN_METEO_API_KEY)
   // and one cached answer per city serves everyone. Debug builds fall
@@ -184,6 +211,9 @@ Future<void> main() async {
     coachInvoke: invokeFunction,
     nudgeService: nudgeService,
     environmentService: environmentService,
+    vaultService: vaultService,
+    // Vault's optional AI helper: supabase/functions/doc-read (text only).
+    docStructurer: RemoteDocStructurer(invokeFunction),
     introMode: introMode,
   ));
 }

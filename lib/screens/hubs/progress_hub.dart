@@ -2,7 +2,7 @@
 /// switch. [section] lets other parts of the app open a given section.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/meaning/weekly_story.dart';
 import '../../core/progress/progress_service.dart';

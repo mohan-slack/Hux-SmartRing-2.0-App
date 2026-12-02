@@ -2,13 +2,15 @@
 /// two foods, meals as compact rows, and a log bar: snap, gallery, type.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../theme/hux_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/food/calorie_budget.dart';
 import '../../core/food/calorie_budget_service.dart';
+import '../../core/food/food_label.dart';
 import '../../core/food/food_log_service.dart';
+import '../../core/vault/doc_scanner.dart';
 import '../../core/food/indian_food_db.dart';
 import '../../core/food/meal_analyzer.dart';
 import '../../core/food/meal_text_parser.dart';
@@ -21,6 +23,7 @@ import '../../theme/hux_ui.dart';
 import '../../widgets/hux/hux_3d.dart';
 import '../../widgets/hux/hux_kit.dart';
 import '../../core/food/photo_privacy.dart';
+import 'food_label_sheet.dart';
 import 'meal_review_screen.dart';
 import 'plate_sheet.dart';
 import 'voice_log_sheet.dart';
@@ -223,6 +226,40 @@ class _FoodScreenState extends State<FoodScreen> {
       MealAnalysis(items: entries, confidence: confidence, questions: questions),
       unknown: unknown,
     );
+  }
+
+  /// Packaged food: read the nutrition table on the pack (on the phone).
+  Future<void> _scanLabel() async {
+    if (_analysing) return;
+    setState(() => _analysing = true);
+    try {
+      final pages = await DeviceDocScanner().scan(ScanSource.camera);
+      if (!mounted) return;
+      setState(() => _analysing = false);
+      if (pages == null) return;
+      final label = FoodLabelReader.read(pages.text);
+      if (label == null) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text("Couldn't find a nutrition table. Photograph the side of the pack where it says Nutritional information."),
+        ));
+        return;
+      }
+      final meal = await showFoodLabelSheet(context, label, name: FoodLabelReader.name(pages.text));
+      if (meal == null) return;
+      await widget.foodLog.addMeal(meal);
+      try {
+        await widget.onMealLogged?.call(meal);
+      } catch (_) {}
+      await _load();
+    } on DocScanException catch (e) {
+      if (!mounted) return;
+      setState(() => _analysing = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _analysing = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Couldn't read the label. Try again.")));
+    }
   }
 
   /// One tap: the same meal again, now. Undo in the snackbar.
@@ -770,7 +807,16 @@ class _FoodScreenState extends State<FoodScreen> {
                           ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 10),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: _analysing ? null : _scanLabel,
+                        icon: const Icon(Icons.qr_code_scanner_rounded),
+                        label: const Text('Scan a packet label'),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
                     Text(
                       'Approximate home-style values.',
                       style: TextStyle(fontSize: 13, color: huxMuted),

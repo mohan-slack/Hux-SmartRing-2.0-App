@@ -2,7 +2,7 @@
 /// back to see today's charge, plan and step goal.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/nudges/nudge_planner.dart';
 import '../core/nudges/nudge_service.dart';

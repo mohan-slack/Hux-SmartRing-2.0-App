@@ -160,6 +160,21 @@ class NudgeIds {
   static const wakeNow = 1702;
   static const wakeBackup = 1703;
   static const allWake = [wakeSoon, wakeNow, wakeBackup];
+
+  // Health Vault medicines (core/vault/med_schedule.dart): 1801-1804 daily
+  // per dose time, 1810 course-end heads-up, 18100-18139 one-off doses.
+  static const medicineDailyBase = 1801;
+  static const medicineCourseEnd = 1810;
+  static const medicineOnceBase = 18100;
+  // Family members 1..3: daily 18200 + p*10 + slot, one-offs 18400 + p*100 + slot*10 + day.
+  static bool isMedicine(int id) =>
+      (id >= 1801 && id <= 1810) || (id >= 18100 && id < 18140) || (id >= 18210 && id < 18250) || (id >= 18500 && id < 18800);
+
+  // Health Vault follow-up visits (core/vault/vault_extras.dart): 1821-1825.
+  static const followUpBase = 1821;
+
+  // Medicine cabinet expiry (core/vault/medicine_cabinet.dart): 1830-1834.
+  static const cabinetBase = 1830;
   static const walkLunch = 1001;
   static const walkDinner = 1002;
   static const walkAfterLogged = 1003;

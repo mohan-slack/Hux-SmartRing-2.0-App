@@ -1,7 +1,7 @@
 /// Icons, colours and photos for journeys and moves.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/journeys/journey_models.dart';
 import '../../theme/hux_tokens.dart';

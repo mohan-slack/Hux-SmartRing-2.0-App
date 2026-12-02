@@ -2,7 +2,7 @@
 /// adjust portions with − / +, see totals, save.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/food/meal_analyzer.dart';
 import '../../core/food/nutrients.dart';

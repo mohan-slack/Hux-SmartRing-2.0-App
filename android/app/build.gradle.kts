@@ -79,6 +79,8 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // Health Vault: read Hindi (Devanagari) prescriptions and reports on the phone.
+    implementation("com.google.mlkit:text-recognition-devanagari:16.0.1")
 }
 
 // Kotlin 2.2+: `kotlinOptions` is gone; use compilerOptions.

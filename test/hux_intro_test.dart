@@ -1,5 +1,5 @@
 /// HUX intro overlay: off / quick / full-with-skip all end on the app.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hux_app/widgets/hux_intro.dart';
 

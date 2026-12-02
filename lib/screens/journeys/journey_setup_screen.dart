@@ -3,7 +3,7 @@
 /// wake + wind-down reminders.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/journeys/journey_models.dart';
 import '../../core/journeys/journey_service.dart';

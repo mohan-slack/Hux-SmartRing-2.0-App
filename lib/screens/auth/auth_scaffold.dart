@@ -3,7 +3,7 @@
 /// scrollable body so a small phone + the keyboard never overflows.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../../core/auth/supabase_config.dart';

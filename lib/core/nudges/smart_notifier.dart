@@ -71,7 +71,8 @@ class SmartNotifier implements Notifier, WakeNotifier {
 
   @override
   Future<void> scheduleDaily(DailyNudge nudge) async {
-    if (!_userTimed.contains(nudge.id) && (await quiet()).contains(nudge.at.hour * 60 + nudge.at.minute)) return;
+    // Medicines are never silenced or moved: the dose time is the point.
+    if (!_userTimed.contains(nudge.id) && !NudgeIds.isMedicine(nudge.id) && (await quiet()).contains(nudge.at.hour * 60 + nudge.at.minute)) return;
     await _inner.scheduleDaily(nudge);
   }
 
@@ -92,6 +93,7 @@ class SmartNotifier implements Notifier, WakeNotifier {
 
   @override
   Future<void> scheduleOnce({required int id, required DateTime at, required String title, required String body}) async {
+    if (NudgeIds.isMedicine(id)) return _inner.scheduleOnce(id: id, at: at, title: title, body: body);
     final w = await quiet();
     var when = at;
     final local = at.toLocal();

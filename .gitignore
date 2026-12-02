@@ -33,3 +33,4 @@ android/app/google-services.json
 # Local design previews
 .preview_tmp/
 .env.mock
+_to_delete/

@@ -1,7 +1,7 @@
 /// One plan: why it works, safety, next session, all weeks.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/plans/plan_models.dart';
 import '../../core/plans/plan_progress.dart';

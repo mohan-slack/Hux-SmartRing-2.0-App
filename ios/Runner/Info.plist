@@ -102,9 +102,9 @@
 		<key>NSSpeechRecognitionUsageDescription</key>
 		<string>HUX turns what you say into a meal entry using Apple's speech recognition. No audio is kept by HUX.</string>
 		<key>NSCameraUsageDescription</key>
-		<string>HUX uses the camera only when you choose to photograph a meal, to estimate its protein and calories.</string>
+		<string>HUX uses the camera only when you choose to photograph a meal (to estimate protein and calories) scan a health document into your Health Vault, or use the Vault mirror and recovery check-ins. Live camera is never recorded; swelling photos are saved only when you take one, encrypted on this phone. The face swelling scan uses the Face ID camera on your phone and keeps only three measurements; your face data is never stored or sent.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
-		<string>HUX opens your photos only when you choose a meal picture to log.</string>
+		<string>HUX opens your photos only when you choose a meal picture to log or a health document to add to your Health Vault.</string>
 		<key>UIStatusBarHidden</key>
 		<false/>
 	</dict>

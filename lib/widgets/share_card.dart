@@ -5,7 +5,7 @@ library;
 
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -56,11 +56,11 @@ class _ShareCaptureState extends State<ShareCapture> {
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
       if (data == null) return;
-      await Share.shareXFiles(
-        [XFile.fromData(data.buffer.asUint8List(), mimeType: 'image/png', name: widget.fileName)],
+      await SharePlus.instance.share(ShareParams(
+        files: [XFile.fromData(data.buffer.asUint8List(), mimeType: 'image/png', name: widget.fileName)],
         text: widget.shareText,
         sharePositionOrigin: _origin(),
-      );
+      ));
     } catch (e) {
       debugPrint('Share card failed: $e');
       if (mounted) {

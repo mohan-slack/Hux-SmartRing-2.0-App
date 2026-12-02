@@ -58,7 +58,104 @@ class HealthStoreRingAdapter implements RingAdapter {
   /// health_sources.dart). Optional; failures never affect the sync.
   final Future<void> Function(HealthSourceReport report)? onReport;
 
-  HealthStoreRingAdapter({hk.Health? health, this.onReport}) : _health = health ?? hk.Health();
+  /// Android only: where the Health Connect "changes" token for sleep
+  /// is kept between syncs (see [sleepWindowStart]). Optional.
+  final Future<String?> Function()? readChangesToken;
+  final Future<void> Function(String? token)? writeChangesToken;
+
+  /// iPhone only: what changed in Apple Health sleep since the last
+  /// sync (see health_kit_changes.dart). Optional.
+  final Future<({DateTime? earliest, bool deleted})?> Function()? iosSleepChanges;
+
+  HealthStoreRingAdapter({
+    hk.Health? health,
+    this.onReport,
+    this.readChangesToken,
+    this.writeChangesToken,
+    this.iosSleepChanges,
+  })
+      : _health = health ?? hk.Health();
+
+  /// Health Connect keeps history readable for 30 days by default.
+  static const maxCatchUp = Duration(days: 29);
+
+  /// When a deleted night is reported, re-read this far back.
+  static const deletionCatchUp = Duration(days: 7);
+
+  /// Where sleep reading should start. Normally [since] minus the
+  /// look-back; earlier when Health Connect reports a night that
+  /// arrived late (a ring synced days after) or a deletion. Never more
+  /// than [maxCatchUp] back.
+  static DateTime sleepWindowStart({
+    required DateTime since,
+    required DateTime now,
+    DateTime? earliestChange,
+    bool hadDeletions = false,
+  }) {
+    final normal = since.subtract(sleepLookBack);
+    var start = normal;
+    if (earliestChange != null) {
+      final e = earliestChange.subtract(const Duration(hours: 1));
+      if (e.isBefore(start)) start = e;
+    }
+    if (hadDeletions) {
+      final d = now.subtract(deletionCatchUp);
+      if (d.isBefore(start)) start = d;
+    }
+    // The cap only limits how far a CHANGE widens the window; a normal
+    // read (e.g. the very first sync) keeps its own start.
+    if (!start.isBefore(normal)) return normal;
+    final floor = now.subtract(maxCatchUp);
+    if (!start.isBefore(floor)) return start;
+    return floor.isBefore(normal) ? floor : normal;
+  }
+
+  /// Reads what changed in sleep since the last token: the earliest
+  /// changed night and whether anything was deleted. Null = unknown
+  /// (iOS, no token yet, expired, or an error): read as usual.
+  Future<({DateTime? earliest, bool deleted})?> _sleepChanges() async {
+    if (Platform.isIOS) {
+      try {
+        return await iosSleepChanges?.call();
+      } catch (_) {
+        return null;
+      }
+    }
+    final read = readChangesToken;
+    if (!Platform.isAndroid || read == null) return null;
+    try {
+      final saved = await read();
+      if (saved == null || saved.isEmpty) return null;
+      var token = saved;
+      DateTime? earliest;
+      var deleted = false;
+      for (var page = 0; page < 20; page++) {
+        final r = await _health.getChanges(changesToken: token);
+        if (r == null || r.changesTokenExpired) return null;
+        for (final p in r.upsertedDataPoints) {
+          if (earliest == null || p.dateFrom.isBefore(earliest)) earliest = p.dateFrom;
+        }
+        if (r.deletedRecordIds.isNotEmpty) deleted = true;
+        token = r.nextChangesToken;
+        if (!r.hasMore) break;
+      }
+      await writeChangesToken?.call(token);
+      return (earliest: earliest, deleted: deleted);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// A fresh token after a full read, so the next sync can see changes.
+  Future<void> _renewChangesToken() async {
+    final write = writeChangesToken;
+    if (!Platform.isAndroid || write == null) return;
+    try {
+      await write(await _health.getChangesToken(types: _sleepTypes.toList()));
+    } catch (_) {
+      // Without a token the next sync simply reads as usual.
+    }
+  }
 
   /// HRV type is platform-specific, not just differently-scaled data on
   /// a shared type (see the file-level HRV NOTE): querying
@@ -181,7 +278,13 @@ class HealthStoreRingAdapter implements RingAdapter {
     // its tail (e.g. 06:30–07:00), and that fragment then replaced the
     // full stored night. Steps/energy stay at `since` (local midnight)
     // because they're rebuilt as running totals per day.
-    final sleepSince = since.subtract(sleepLookBack);
+    final changes = await _sleepChanges();
+    final sleepSince = sleepWindowStart(
+      since: since,
+      now: now,
+      earliestChange: changes?.earliest,
+      hadDeletions: changes?.deleted ?? false,
+    );
     final points = <hk.HealthDataPoint>[];
     for (final type in _readTypes) {
       try {
@@ -264,6 +367,8 @@ class HealthStoreRingAdapter implements RingAdapter {
             'night.');
       }
     }
+
+    if (changes == null) await _renewChangesToken();
 
     _setState(RingConnectionState.connected);
     return SyncResult(

@@ -120,6 +120,11 @@ class SleepSession {
   /// is normal — not every source computes this.
   final double? avgRespiratoryRateBrpm;
 
+  /// Which app/device the HRV came from. HRV from different sources is
+  /// not comparable (Apple Watch SDNN vs another app's figure), so each
+  /// source gets its own baseline. Null for older nights.
+  final String? hrvSource;
+
   const SleepSession({
     required this.bedtime,
     required this.wakeTime,
@@ -129,6 +134,7 @@ class SleepSession {
     this.minSpo2Percent,
     this.avgSkinTempCelsius,
     this.avgRespiratoryRateBrpm,
+    this.hrvSource,
   });
 
   Duration get totalTimeInBed => wakeTime.difference(bedtime);

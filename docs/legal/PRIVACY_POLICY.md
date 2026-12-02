@@ -5,7 +5,7 @@
 > `lib/core/legal/privacy_notice.dart` (the in-app notice). When the meaning
 > changes, bump `PrivacyNotice.noticeVersion` so users agree again.
 
-**Last updated:** 29-10-2026
+**Last updated:** 02-12-2026
 
 **Who we are:** HUX is an app by **Viveon Gizit Private Limited** ("HUX", "we"),
 [REGISTERED ADDRESS], India. Contact: **support@hux.co.in**.
@@ -30,6 +30,9 @@ treat or prevent any disease.
 | Health readings you allow: steps, heart rate, heart-rate variability, sleep and sleep stages, blood oxygen, active calories, breathing rate | HUX Charge, sleep, trends, streaks, plans | Read from Apple Health (HealthKit) or Android Health Connect; stored **only on your phone** | Yes, for the core features |
 | Your onboarding answers, journal tags, meals, plan progress, settings | Personalise the app | **Only on your phone** | No |
 | Cycle (only if you turn it on): period dates, flow and symptoms you log, and past period dates you choose to import from Apple Health / Health Connect | Show your cycle phase, a likely range for your next period, phase tips, and compare your scores with your own same-phase days | **Only on your phone.** Never in share cards. If you allow it in Cycle settings, the coach receives only the phase name (e.g. "Luteal") — never dates or symptoms | No |
+| Health Vault (only if you turn it on): prescriptions, lab reports, X-ray / scan reports and other health documents you scan or type in, the medicines and results you confirm, and the page images | Keep your records, remind you about medicines, show each lab test over time | **Only on your phone**, encrypted (AES-256, key in the phone's secure key store), excluded from backups. Turning the Vault off deletes everything in it | No |
+| Health Vault recovery check-ins (only if you use them): joint-bend and face measures from the live camera, swelling sizes you type in from a tape measure, optional swelling photos you take of a limb, and on iPhones with Face ID a face swelling scan from the depth camera | Show your recovery week by week against week 1 | Camera and depth frames are processed **on your phone** and never recorded. Only the resulting numbers (degrees, cm, mm) and any swelling photo you choose to take are kept, encrypted, in the Vault (photos have location and other EXIF data removed). Face data from the Face ID camera is never stored, never sent and never used for identification or advertising | No |
+| Health Vault AI help (only if you turn it on): the **text** of a scanned document, after names, phone numbers, email addresses and ID numbers are removed on your phone | Fill in lines HUX could not read | Sent to HUX's server and to our AI provider (Groq Inc., USA). **Never images. Not stored by HUX.** You check every line before it is saved | No |
 | AI coach: your messages plus a short summary (goals, diet, HUX Charge, steps vs goal, sleep duration, streak, protein, time of day, and your cycle phase only if you allow it) | Answer your questions | Sent to HUX's server and to our AI provider (Groq) to write a reply. **Not stored by HUX.** Your chat history stays on your phone. | No — only after you agree in the coach |
 | Meal photos you choose to analyse, plus an optional description | Estimate calories and protein | Location and other hidden photo details (EXIF) are removed on your phone first. Sent to HUX's server and to our AI provider (Groq Inc., USA). **Not stored by HUX.** | No — only after you agree |
 | The city you pick (not GPS) | Air-quality and heat alerts | Its coordinates go to Open-Meteo (weather service) | No |
@@ -40,7 +43,9 @@ We do **not** collect GPS location, contacts, microphone audio, or advertising I
 
 Cycle estimates are for general wellness. They are **not** a method of contraception or a diagnosis.
 
-Health readings, cycle data, meals and your journal are stored **on your phone only**, in app storage that is excluded from iCloud and Google backups.
+HUX keeps and explains your health records. It does **not** diagnose, read X-ray or scan images, or set or change any medicine dose.
+
+Health readings, cycle data, Health Vault records, meals and your journal are stored **on your phone only**, in app storage that is excluded from iCloud and Google backups.
 
 ## 3. Apple Health and Health Connect
 

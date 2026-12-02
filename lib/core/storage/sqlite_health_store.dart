@@ -40,7 +40,7 @@ class SqliteHealthStore implements HealthStore {
   /// json TEXT)`, so a lifestyle mode is just a row under its own
   /// [LifestyleModeId] key, disjoint from the [ModeId] keys event modes
   /// use. No new column, no new table, no version bump.
-  static const _schemaVersion = 3;
+  static const _schemaVersion = 4;
 
   /// Event-mode keys in the shared `mode_state` table — used to scope
   /// [saveModeState]/[loadModeState]/[clearModeState] so they only ever
@@ -91,7 +91,8 @@ class SqliteHealthStore implements HealthStore {
         avg_hrv INTEGER,
         min_spo2 INTEGER,
         avg_temp REAL,
-        avg_resp_rate REAL
+        avg_resp_rate REAL,
+        hrv_source TEXT
       )
     ''');
     await db.execute('''
@@ -140,6 +141,10 @@ class SqliteHealthStore implements HealthStore {
       await db.execute('ALTER TABLE snapshots ADD COLUMN stress INTEGER');
       await db.execute(
           'ALTER TABLE sleep_sessions ADD COLUMN avg_resp_rate REAL');
+    }
+    if (oldVersion < 4) {
+      // v3->v4: which app the night's HRV came from (NULL for old rows).
+      await db.execute('ALTER TABLE sleep_sessions ADD COLUMN hrv_source TEXT');
     }
   }
 
@@ -264,6 +269,7 @@ class SqliteHealthStore implements HealthStore {
           'min_spo2': session.minSpo2Percent,
           'avg_temp': session.avgSkinTempCelsius,
           'avg_resp_rate': session.avgRespiratoryRateBrpm,
+          'hrv_source': session.hrvSource,
         });
 
         final batch = txn.batch();
@@ -314,6 +320,7 @@ class SqliteHealthStore implements HealthStore {
         minSpo2Percent: r['min_spo2'] as int?,
         avgSkinTempCelsius: (r['avg_temp'] as num?)?.toDouble(),
         avgRespiratoryRateBrpm: (r['avg_resp_rate'] as num?)?.toDouble(),
+        hrvSource: r['hrv_source'] as String?,
       ));
     }
     return sessions;

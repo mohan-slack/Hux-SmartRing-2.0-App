@@ -8,7 +8,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/checkin/sleep_checkin.dart';
@@ -23,6 +23,7 @@ import '../widgets/whatsapp_share.dart';
 import '../core/home/home_insights.dart';
 import '../core/meaning/daily_readout.dart';
 import '../core/meaning/day_plan.dart';
+import '../core/meaning/charge_confidence.dart' show ConfidenceLevel;
 import '../core/meaning/hux_charge.dart' show ChargeLevel, HuxCharge;
 import '../core/meaning/evening_timing.dart';
 import '../core/meaning/sleep_debt.dart';
@@ -1259,6 +1260,10 @@ class _Hero extends StatelessWidget {
                         ],
                       ),
                     ),
+                    if (charge?.confidence case final c? when c.level != ConfidenceLevel.high) ...[
+                      const SizedBox(height: 6),
+                      Text(c.label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xB3FFFFFF))),
+                    ],
                     const SizedBox(height: 8),
                     Text(readout.headline, style: huxDisplay(19, color: Colors.white, height: 1.22)),
                     if (dayNote != null) ...[

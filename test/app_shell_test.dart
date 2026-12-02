@@ -5,7 +5,7 @@
 /// See today_screen_test.dart for why real async DB work here goes
 /// through `tester.runAsync()` rather than `pumpAndSettle()`.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:hux_app/core/meaning/readout_service.dart';
@@ -102,7 +102,12 @@ void main() {
     expect(find.text('This week'), findsOneWidget); // Score opens first
     await tester.tap(find.text('Trends'));
     await settle(tester);
-    expect(find.text('Sleep duration'), findsOneWidget);
+    // The morning Charge card sits first; with it, Sleep duration can be
+    // below the built part of the list.
+    expect(
+      find.text('Morning charge').evaluate().isNotEmpty || find.text('Sleep duration').evaluate().isNotEmpty,
+      isTrue,
+    );
 
     await tester.tap(find.text('Story'));
     await settle(tester);

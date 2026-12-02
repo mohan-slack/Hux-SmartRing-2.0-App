@@ -49,7 +49,11 @@ class PrivacyNotice {
   /// Change this when the notice's meaning changes (forces re-consent).
   // v2: names the AI provider (Groq, USA) and its retention.
   // v3: adds Cycle (period data, on this phone only).
-  static const noticeVersion = '2026-11-v9';
+  // v10: Health Vault (scanned records, encrypted on this phone).
+  // v11: Vault Body Map pain, Mirror fit and recovery check-ins (camera, on this phone).
+  // v12: optional Health Vault lines for the coach; follow-up reminders; family members' records.
+  // v13: swelling check-ins — tape-measure sizes, optional swelling photos, Face ID depth-camera face scan (numbers only).
+  static const noticeVersion = '2026-12-v13';
 
   static const uses = <DataUse>[
     DataUse(
@@ -80,7 +84,27 @@ class PrivacyNotice {
       optional: true,
     ),
     DataUse(
-      what: 'A short summary of your numbers, any coach notes you add, and your coach messages',
+      what: 'Health documents you scan into the Health Vault (prescriptions, lab and scan reports), '
+          'the medicines and results you confirm, their page images, pain ratings, recovery check-in results (joint bend, '
+          'neck turn, face measures, swelling sizes you measure with a tape, and swelling photos you choose to take) and Mirror fit numbers — only if you turn on '
+          'Health Vault. Live camera frames for the Mirror and check-ins are processed on the phone and never recorded. '
+          'The face swelling scan (iPhone with Face ID) uses the depth camera\'s face model on the phone and keeps only '
+          'three numbers in millimetres; the face shape itself is never stored or sent. If you add a family member (with their '
+          'agreement), their records are kept the same way',
+      why: 'To keep your records, remind you about medicines and show lab trends',
+      where: 'On this phone only, encrypted, and not backed up. Turning the Vault off deletes it all',
+      optional: true,
+    ),
+    DataUse(
+      what: 'The text of a scanned document, with names, phone numbers and ID numbers removed — only if you turn on AI help in the Vault',
+      why: 'To fill in lines HUX could not read',
+      where: 'HUX server, then Groq Inc. (AI provider, USA). Text only, never images; '
+          'neither stores it (Groq zero data retention)',
+      optional: true,
+    ),
+    DataUse(
+      what: 'A short summary of your numbers, any coach notes you add, your coach messages, and — only if you allow it '
+          'in the Health Vault — a few lines from it (medicines you take, results outside range, injured parts, pain)',
       why: 'To answer you in the HUX coach',
       where: 'HUX server, then Groq Inc. (AI provider, USA) to write the reply. Neither stores it '
           '(Groq zero data retention) — your chat stays on this phone',
@@ -120,7 +144,7 @@ class PrivacyNotice {
       optional: true,
     ),
     DataUse(
-      what: 'A daily count of coach, food-estimate and air requests',
+      what: 'A daily count of coach, food-estimate, air and document-reading requests',
       why: 'Fair-use limit',
       where: 'HUX server, kept for 7 days',
       optional: true,

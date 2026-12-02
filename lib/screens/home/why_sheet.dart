@@ -3,7 +3,7 @@
 /// the full explanation folded away at the bottom.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../theme/hux_fonts.dart';
 
 import '../../core/home/home_insights.dart';
@@ -163,6 +163,16 @@ class WhySheetBody extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 20),
+        ],
+        if (readout.charge?.confidence case final c? when c.reasons.isNotEmpty) ...[
+          Text(c.label, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: huxInk)),
+          const SizedBox(height: 4),
+          for (final r in c.reasons)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: Text('• $r', style: TextStyle(fontSize: 14, height: 1.35, color: huxMuted)),
+            ),
+          const SizedBox(height: 16),
         ],
         Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),

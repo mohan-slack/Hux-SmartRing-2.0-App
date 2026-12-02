@@ -3,7 +3,7 @@
 /// one thing to do. Opened from "For you" and from All features.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../theme/hux_fonts.dart';
 
 import '../../core/meaning/day_plan.dart';

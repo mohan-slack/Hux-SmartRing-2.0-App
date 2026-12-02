@@ -365,6 +365,18 @@ MappedSleepSession _buildSession(
       : double.parse(
           (tempValues.reduce((a, b) => a + b) / tempValues.length).toStringAsFixed(2));
 
+  // HRV from one source only: the one with most readings tonight.
+  final hrvInNight = hrvPoints.where((p) => !p.dateFrom.isBefore(bedtime) && p.dateFrom.isBefore(wakeTime)).toList();
+  String? hrvSource;
+  if (hrvInNight.isNotEmpty) {
+    final counts = <String, int>{};
+    for (final p in hrvInNight) {
+      counts[_sourceKey(p)] = (counts[_sourceKey(p)] ?? 0) + 1;
+    }
+    hrvSource = (counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).first.key;
+  }
+  final hrvOneSource = [for (final p in hrvInNight) if (_sourceKey(p) == hrvSource) p];
+
   final respRateValues = valuesInWindow(respRatePoints);
   final avgRespRate = respRateValues.isEmpty
       ? null
@@ -376,7 +388,8 @@ MappedSleepSession _buildSession(
       wakeTime: wakeTime,
       segments: segments,
       avgHeartRateBpm: avgInt(hrPoints),
-      avgHrvMs: avgInt(hrvPoints),
+      avgHrvMs: avgInt(hrvOneSource),
+      hrvSource: hrvSource,
       minSpo2Percent: minSpo2,
       avgSkinTempCelsius: avgTemp,
       avgRespiratoryRateBrpm: avgRespRate,

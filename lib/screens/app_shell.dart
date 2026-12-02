@@ -11,7 +11,7 @@
 /// tab content scroll behind it, so the blur has something genuine to
 /// refract (see hux_glass.dart for why panels elsewhere fake it).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../theme/hux_fonts.dart';
 
 import '../core/auth/auth_service.dart';
@@ -49,6 +49,9 @@ import '../core/profile/user_profile.dart';
 import '../core/ring/data_source.dart';
 import '../core/storage/health_store.dart';
 import '../core/sync/sync_service.dart';
+import '../core/vault/doc_reader.dart';
+import '../core/vault/doc_scanner.dart';
+import '../core/vault/vault_service.dart';
 import '../theme/hux_glass.dart';
 import '../theme/hux_tokens.dart';
 import '../theme/hux_theme_controller.dart';
@@ -72,6 +75,7 @@ import 'journal_screen.dart';
 import 'plans/plans_screen.dart';
 import 'sit_nudge_screen.dart';
 import 'walk_nudge_screen.dart';
+import 'vault/vault_screen.dart';
 import 'modes_screen.dart';
 import 'onboarding/onboarding_screen.dart';
 import 'today_screen.dart';
@@ -113,6 +117,12 @@ class AppShell extends StatefulWidget {
   /// Air & heat outlooks; null = "coming soon".
   final EnvironmentService? environmentService;
 
+  /// Health Vault; null = no Vault row in Profile.
+  final VaultService? vaultService;
+
+  /// The Vault's optional AI helper for hard-to-read text.
+  final DocStructurer? docStructurer;
+
   /// Home syncs on open/resume (see TodayScreen.autoSync). The app
   /// turns this on; widget tests leave it off.
   final bool autoSync;
@@ -132,6 +142,8 @@ class AppShell extends StatefulWidget {
     this.onLocalDataDeleted,
     this.nudgeService,
     this.environmentService,
+    this.vaultService,
+    this.docStructurer,
     this.autoSync = false,
   });
 
@@ -162,6 +174,8 @@ class _AppShellState extends State<AppShell> {
     widget.store,
     auth: widget.authService,
     stopReminders: widget.nudgeService?.cancelAll,
+    wipeVault: widget.vaultService?.wipe,
+    exportVault: widget.vaultService?.export,
   );
   late final CoachService _coach = CoachService(
     widget.store,
@@ -171,6 +185,7 @@ class _AppShellState extends State<AppShell> {
       readouts: widget.readoutService,
       profiles: widget.profileService,
       cycle: _cycle,
+      health: widget.vaultService?.coachLines,
     ).load,
   );
 
@@ -691,6 +706,8 @@ class _AppShellState extends State<AppShell> {
             );
         final rows = <Widget>[
           if (widget.nudgeService != null) row('briefing', 'Morning briefing', Hux3D.sun, HuxColors.ringHabit),
+          if (widget.vaultService != null)
+            row('vault', 'Health Vault', Hux3D.clipboard, HuxColors.accentIndigo, detail: 'Encrypted'),
           if (showCycle) row('cycle', 'Cycle', Hux3D.drop, HuxColors.accentPink, detail: 'Private'),
           if (widget.dataSource == RingDataSource.health)
             row('sources', 'Data sources', Hux3D.phone, HuxColors.ringSteps),
@@ -809,6 +826,15 @@ class _AppShellState extends State<AppShell> {
       case 'briefing':
         await Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => BriefingScreen(nudges: widget.nudgeService!),
+        ));
+      case 'vault':
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => VaultScreen(
+            vault: widget.vaultService!,
+            scanner: DeviceDocScanner(),
+            structurer: widget.docStructurer,
+            journeys: _journeys,
+          ),
         ));
       case 'cycle':
         await _openCycle();

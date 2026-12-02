@@ -1,7 +1,7 @@
 /// Create an account with email/password, Google, or Apple.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth/auth_models.dart';
 import '../../core/auth/auth_service.dart';

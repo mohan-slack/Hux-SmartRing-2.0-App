@@ -2,7 +2,7 @@
 /// and — once there's enough data — the user's own patterns below.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/journal/journal.dart';
 import '../theme/hux_page.dart';

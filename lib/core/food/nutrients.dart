@@ -83,6 +83,9 @@ enum NutrientSource {
 
   /// The AI's estimate for a dish not in our table.
   aiEstimate,
+
+  /// Read from the nutrition table on the pack (food_label.dart).
+  packLabel,
 }
 
 /// One item in a meal, e.g. "2 roti" or "1 katori dal".

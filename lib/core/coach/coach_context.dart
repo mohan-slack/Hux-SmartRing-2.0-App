@@ -73,6 +73,9 @@ class CoachContext {
   /// Lines the user asked the coach to keep in mind (Coach notes).
   final List<String> notes;
 
+  /// Short Health Vault summary, only when the user allowed it there.
+  final List<String> health;
+
   const CoachContext({
     this.goals = const [],
     this.audience,
@@ -105,6 +108,7 @@ class CoachContext {
     this.kcalToday,
     this.waterGlasses,
     this.notes = const [],
+    this.health = const [],
   });
 
   /// Sent to the backend. Only filled fields; flat and small.
@@ -139,6 +143,7 @@ class CoachContext {
       if (kcalTarget != null) 'kcalToday': kcalToday,
       if (waterGlasses != null) 'waterGlasses': waterGlasses,
       if (notes.isNotEmpty) 'notes': notes,
+      if (health.isNotEmpty) 'health': health,
     };
     m.removeWhere((_, v) => v == null);
     return m;
@@ -169,6 +174,7 @@ class CoachContext {
       if (waterGlasses != null) 'Water today: $waterGlasses glasses',
       if (sleepDebtMin != null) 'Sleep debt this week: ${hm(sleepDebtMin!)}',
       for (final n in notes) 'You told the coach: $n',
+      for (final h in health) 'From your Health Vault: $h',
       'Time: ${localTime ?? partOfDay}${weekday != null ? ', $weekday' : ''}',
     ];
   }
@@ -191,9 +197,12 @@ class CoachContextLoader {
   final ReadoutService? readouts;
   final ProfileService? profiles;
   final CycleService? cycle;
+
+  /// Health Vault lines (empty unless the user allowed the coach to see them).
+  final Future<List<String>> Function()? health;
   final DateTime Function() now;
 
-  CoachContextLoader({required this.store, this.readouts, this.profiles, this.cycle, DateTime Function()? now})
+  CoachContextLoader({required this.store, this.readouts, this.profiles, this.cycle, this.health, DateTime Function()? now})
       : now = now ?? DateTime.now;
 
   Future<CoachContext> load() async {
@@ -329,7 +338,16 @@ class CoachContextLoader {
       waterGlasses: water,
       kcalToday: kcalTarget == null ? null : kcal,
       notes: await _notes(),
+      health: await _health(),
     );
+  }
+
+  Future<List<String>> _health() async {
+    try {
+      return await health?.call() ?? const [];
+    } catch (_) {
+      return const [];
+    }
   }
 
   Future<List<String>> _notes() async {

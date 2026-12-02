@@ -12,7 +12,7 @@
 /// Hot Pink is the new hero accent doing the glowing, in the same role
 /// mint played before.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'hux_fonts.dart';
 
@@ -243,10 +243,33 @@ double _h1Tracking(double fontSize) => fontSize * -0.01;
 double _bodyTracking(double fontSize) => fontSize * 0.02;
 
 TextTheme _huxTextTheme() {
-  final base = GoogleFonts.plusJakartaSansTextTheme().apply(
-    bodyColor: HuxColors.ink,
-    displayColor: HuxColors.ink,
-  );
+  // Built here (not with GoogleFonts.plusJakartaSansTextTheme) so the
+  // TextTheme is material_ui's: google_fonts still returns the older
+  // Flutter-material type.
+  final m = ThemeData.light().textTheme;
+  TextStyle? jakarta(TextStyle? s) => s == null ? null : GoogleFonts.plusJakartaSans(textStyle: s);
+  final base = m
+      .copyWith(
+        displayLarge: jakarta(m.displayLarge),
+        displayMedium: jakarta(m.displayMedium),
+        displaySmall: jakarta(m.displaySmall),
+        headlineLarge: jakarta(m.headlineLarge),
+        headlineMedium: jakarta(m.headlineMedium),
+        headlineSmall: jakarta(m.headlineSmall),
+        titleLarge: jakarta(m.titleLarge),
+        titleMedium: jakarta(m.titleMedium),
+        titleSmall: jakarta(m.titleSmall),
+        bodyLarge: jakarta(m.bodyLarge),
+        bodyMedium: jakarta(m.bodyMedium),
+        bodySmall: jakarta(m.bodySmall),
+        labelLarge: jakarta(m.labelLarge),
+        labelMedium: jakarta(m.labelMedium),
+        labelSmall: jakarta(m.labelSmall),
+      )
+      .apply(
+        bodyColor: HuxColors.ink,
+        displayColor: HuxColors.ink,
+      );
 
   // H1-role slots (display/headline): Medium weight, 120% line height,
   // -1% tracking — the reference spec's "H1 Title" spelled out exactly

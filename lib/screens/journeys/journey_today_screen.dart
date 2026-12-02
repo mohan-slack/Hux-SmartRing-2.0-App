@@ -3,7 +3,7 @@
 /// rest pass; pause/stop are one tap away.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../theme/hux_fonts.dart';
 
 import '../../core/cycle/cycle_service.dart';

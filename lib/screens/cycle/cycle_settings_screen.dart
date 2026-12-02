@@ -2,7 +2,7 @@
 /// moves, coach sharing, lock, import, delete. Each change saves at once.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/cycle/cycle_health_source.dart';
 import '../../core/cycle/cycle_models.dart';

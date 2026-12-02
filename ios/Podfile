@@ -1,5 +1,6 @@
 # health (the dev-only Health-Store adapter) requires iOS 14+.
-platform :ios, '15.0'
+# 15.5: Google ML Kit text recognition (Health Vault scanning).
+platform :ios, '15.5'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
@@ -31,6 +32,8 @@ target 'Runner' do
   use_frameworks!
 
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
+  # Health Vault: read Hindi (Devanagari) prescriptions and reports on the phone.
+  pod 'GoogleMLKit/TextRecognitionDevanagari', '9.0.0'
   target 'RunnerTests' do
     inherit! :search_paths
   end

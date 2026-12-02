@@ -1,5 +1,5 @@
 /// Plate shares (petal chart): merge, order, "Other", and sum to 100.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hux_app/core/food/nutrients.dart';
 import 'package:hux_app/core/food/plate_shares.dart';

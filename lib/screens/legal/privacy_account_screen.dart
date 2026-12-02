@@ -5,7 +5,7 @@ library;
 
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/auth/auth_models.dart';
@@ -103,12 +103,12 @@ class _PrivacyAccountScreenState extends State<PrivacyAccountScreen> {
         final jsonText = await widget.privacy.exportJson();
         final now = DateTime.now();
         final name = 'hux-data-${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}.json';
-        await Share.shareXFiles(
-          [XFile.fromData(utf8.encode(jsonText), mimeType: 'application/json', name: name)],
+        await SharePlus.instance.share(ShareParams(
+          files: [XFile.fromData(utf8.encode(jsonText), mimeType: 'application/json', name: name)],
           subject: 'My HUX data',
           // Needed on iPad and on iPhone since iOS 26.
           sharePositionOrigin: _shareOrigin(),
-        );
+        ));
       }, error: "Couldn't prepare your data. Please try again.");
 
   Rect? _shareOrigin() {

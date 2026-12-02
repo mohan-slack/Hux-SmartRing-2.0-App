@@ -2,7 +2,7 @@
 /// BMI on the Asian scale. Everything stays on the phone.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../theme/hux_fonts.dart';
 import 'package:flutter/services.dart';
 

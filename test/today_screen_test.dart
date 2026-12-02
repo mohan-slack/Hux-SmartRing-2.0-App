@@ -9,7 +9,7 @@
 /// `tester.runAsync()`, which steps outside that zone; `pumpAndSettle()`
 /// alone hangs waiting on both.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:hux_app/core/meaning/daily_readout.dart';

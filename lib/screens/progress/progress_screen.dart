@@ -2,7 +2,7 @@
 /// a month calendar, and the month compared with the one before.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/progress/monthly_report.dart';
 import '../../core/progress/progress_service.dart';

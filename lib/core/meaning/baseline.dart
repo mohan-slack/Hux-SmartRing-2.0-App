@@ -32,6 +32,16 @@ class PersonalBaseline {
   final double? medianRespiratoryRateBrpm;
   final int daysOfData;
 
+  /// Typical night-to-night spread (median absolute deviation) of each
+  /// input, so a dip is judged against how jumpy THIS person usually is.
+  /// Null until there are [minNightsForSpread] nights of that input.
+  final double? spreadHrvMs;
+  final double? spreadRestingHeartRateBpm;
+  final double? spreadSleepMinutes;
+  final double? spreadRespiratoryRateBrpm;
+
+  static const minNightsForSpread = 7;
+
   const PersonalBaseline({
     required this.medianHrvMs,
     required this.medianRestingHeartRateBpm,
@@ -39,6 +49,10 @@ class PersonalBaseline {
     required this.medianSkinTempCelsius,
     required this.daysOfData,
     this.medianRespiratoryRateBrpm,
+    this.spreadHrvMs,
+    this.spreadRestingHeartRateBpm,
+    this.spreadSleepMinutes,
+    this.spreadRespiratoryRateBrpm,
   });
 
   bool get insufficient => daysOfData < minDaysRequired;
@@ -47,7 +61,11 @@ class PersonalBaseline {
   /// Sessions with a null field simply don't contribute to that field's
   /// median — one missing HRV reading doesn't spoil the sleep-duration
   /// baseline, or vice versa.
-  factory PersonalBaseline.fromSleepSessions(List<SleepSession> allSessions) {
+  ///
+  /// [hrvSource]: when given, HRV comes only from nights whose HRV came
+  /// from the same app/device (or from older nights with no source
+  /// recorded), so two apps' different HRV figures are never mixed.
+  factory PersonalBaseline.fromSleepSessions(List<SleepSession> allSessions, {String? hrvSource}) {
     // One main sleep per day: naps and the short half of a split night
     // would otherwise drag "your usual sleep" down and count as extra
     // "nights" toward the learning period.
@@ -59,7 +77,9 @@ class PersonalBaseline {
     final respRate = <double>[];
 
     for (final s in sessions) {
-      if (s.avgHrvMs != null) hrv.add(s.avgHrvMs!.toDouble());
+      if (s.avgHrvMs != null && (hrvSource == null || s.hrvSource == null || s.hrvSource == hrvSource)) {
+        hrv.add(s.avgHrvMs!.toDouble());
+      }
       if (s.avgHeartRateBpm != null) hr.add(s.avgHeartRateBpm!.toDouble());
       if (s.avgSkinTempCelsius != null) temp.add(s.avgSkinTempCelsius!);
       if (s.avgRespiratoryRateBrpm != null) respRate.add(s.avgRespiratoryRateBrpm!);
@@ -76,6 +96,10 @@ class PersonalBaseline {
       medianSkinTempCelsius: _median(temp),
       medianRespiratoryRateBrpm: _median(respRate),
       daysOfData: sessions.length,
+      spreadHrvMs: _mad(hrv),
+      spreadRestingHeartRateBpm: _mad(hr),
+      spreadSleepMinutes: _mad(sleepMinutes),
+      spreadRespiratoryRateBrpm: _mad(respRate),
     );
   }
 
@@ -89,6 +113,13 @@ class PersonalBaseline {
       if (current == null || s.totalSleep > current.totalSleep) byDay[key] = s;
     }
     return byDay.values.toList()..sort((a, b) => a.bedtime.compareTo(b.bedtime));
+  }
+
+  /// Median absolute deviation, or null with too few values.
+  static double? _mad(List<double> values) {
+    if (values.length < minNightsForSpread) return null;
+    final m = _median(values)!;
+    return _median([for (final v in values) (v - m).abs()]);
   }
 
   static double? _median(List<double> values) {

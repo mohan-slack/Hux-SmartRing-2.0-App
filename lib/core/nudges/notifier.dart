@@ -10,6 +10,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'notification_budget.dart';
 import 'nudge_planner.dart';
 import 'sit_planner.dart';
 
@@ -36,7 +37,7 @@ abstract class WakeNotifier {
   Future<bool> scheduleWake(DailyNudge nudge, {required bool chime});
 }
 
-class LocalNotifier implements Notifier, WakeNotifier {
+class LocalNotifier implements Notifier, WakeNotifier, PendingSource {
   static const _channelId = 'hux_nudges';
   static const _channelName = 'Gentle nudges';
   static const _channelDescription = 'Walk reminders and other small, helpful nudges';
@@ -212,6 +213,12 @@ class LocalNotifier implements Notifier, WakeNotifier {
       title: title,
       body: body,
     );
+  }
+
+  @override
+  Future<Set<int>> pendingIds() async {
+    await init();
+    return {for (final r in await _plugin.pendingNotificationRequests()) r.id};
   }
 
   @override

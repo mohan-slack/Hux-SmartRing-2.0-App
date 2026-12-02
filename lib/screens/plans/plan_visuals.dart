@@ -2,7 +2,7 @@
 /// session player so a plan looks the same everywhere.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../theme/hux_tokens.dart';
 

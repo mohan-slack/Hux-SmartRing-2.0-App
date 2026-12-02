@@ -2,7 +2,7 @@
 /// tomorrow, the best time to walk, and optional 7 AM alerts.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/environment/environment_service.dart';
 import '../core/environment/india_aqi.dart';

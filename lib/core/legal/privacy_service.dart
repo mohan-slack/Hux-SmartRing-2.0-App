@@ -37,13 +37,34 @@ class PrivacyService {
   final HealthStore _store;
   final AuthService? _auth;
   final Future<void> Function()? _stopReminders;
+  final Future<void> Function()? _wipeVault;
+  final Future<Map<String, Object?>> Function()? _exportVault;
   final DateTime Function() _now;
 
   /// [stopReminders] cancels scheduled notifications when data is wiped.
-  PrivacyService(this._store, {AuthService? auth, Future<void> Function()? stopReminders, DateTime Function()? now})
-      : _auth = auth,
+  /// [wipeVault] removes the Health Vault's encrypted images and key;
+  /// [exportVault] adds its records (decrypted) to "Download my data".
+  PrivacyService(
+    this._store, {
+    AuthService? auth,
+    Future<void> Function()? stopReminders,
+    Future<void> Function()? wipeVault,
+    Future<Map<String, Object?>> Function()? exportVault,
+    DateTime Function()? now,
+  })  : _auth = auth,
         _stopReminders = stopReminders,
+        _wipeVault = wipeVault,
+        _exportVault = exportVault,
         _now = now ?? DateTime.now;
+
+  Future<void> _wipeVaultSafely() async {
+    try {
+      await _wipeVault?.call();
+    } catch (_) {
+      // The settings wipe below still removes every record; images
+      // without their key are unreadable.
+    }
+  }
 
   Future<void> _cancelReminders() async {
     try {
@@ -76,7 +97,14 @@ class PrivacyService {
     final to = _now().toUtc().add(const Duration(days: 1));
     final snapshots = await _store.snapshotsBetween(from, to);
     final sleep = await _store.sleepSessionsBetween(from, to);
-    final settings = await _store.allSettings();
+    // The Vault blob is ciphertext; its readable copy goes under 'healthVault'.
+    final settings = {...await _store.allSettings()}..remove('vault_v1');
+    Map<String, Object?>? vault;
+    try {
+      vault = await _exportVault?.call();
+    } catch (_) {
+      vault = null;
+    }
     Object? decode(String v) {
       try {
         return jsonDecode(v);
@@ -107,6 +135,7 @@ class PrivacyService {
           },
       ],
       'appData': {for (final e in settings.entries) e.key: decode(e.value)},
+      if (vault != null) 'healthVault': vault,
     };
     return const JsonEncoder.withIndent('  ').convert(data);
   }
@@ -115,6 +144,7 @@ class PrivacyService {
   /// answers, consent). The account stays; the next launch starts fresh.
   Future<void> deleteLocalData() async {
     await _cancelReminders();
+    await _wipeVaultSafely();
     await _store.deleteAllData();
   }
 
@@ -126,6 +156,7 @@ class PrivacyService {
     if (auth == null) throw StateError('No account service');
     await auth.deleteAccount();
     await _cancelReminders();
+    await _wipeVaultSafely();
     await _store.deleteAllData();
     try {
       await auth.signOut();

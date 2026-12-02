@@ -30,12 +30,35 @@ dependencies:
   # Tap-to-call help numbers (112, 108, Tele-MANAS) in coach chat.
   url_launcher: ^6.3.1
   # "Download my data" (DPDP right to a copy): share the JSON export.
-  share_plus: ^10.1.4
+  # 13.x: file_picker 13 needs win32 6 (share_plus 10 pinned win32 5).
+  share_plus: ^13.3.1
   # Cycle lock: Face ID / fingerprint / phone PIN (Cycle settings).
   local_auth: ^2.3.0
+  # Health Vault (lib/core/vault): AES-256-GCM records, key in the
+  # Keychain / Keystore, system document scanner, offline text reading.
+  cryptography: ^2.9.0
+  # Registers the phone's native AES-GCM automatically (faster).
+  cryptography_flutter: ^2.3.4
+  # 10.x: 11.x needs win32 6, which clashes with share_plus 10.
+  flutter_secure_storage: ^10.3.4
+  cunning_document_scanner: ^3.1.0
+  # 0.16 still supports Flutter 3.38; 0.17+ needs Flutter 3.44.
+  google_mlkit_text_recognition: ^0.16.0
+  # Health Vault mirror: live camera, 478-point face mesh (on-device
+  # MediaPipe), 33-point body tracking. 0.15 shares google_mlkit_commons
+  # 0.12 with text recognition 0.16 (both stay on CocoaPods).
+  camera: ^0.12.2
+  mediapipe_face_mesh: ^3.3.0
+  google_mlkit_pose_detection: ^0.15.0
+  # Health Vault: doctor summary PDF.
+  pdf: ^3.13.1
+  # Vault: import a PDF report (pick the file, render pages to images, read them).
+  file_picker: ^13.4.1
+  printing: ^5.15.1
   google_sign_in: ^6.2.1
   sign_in_with_apple: ^7.0.1
 
+  material_ui: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

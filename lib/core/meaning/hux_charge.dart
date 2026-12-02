@@ -23,6 +23,7 @@ library;
 
 import '../ring/ring_models.dart';
 import 'baseline.dart';
+import 'charge_confidence.dart';
 
 enum ChargeLevel { full, good, low, veryLow }
 
@@ -47,6 +48,9 @@ class HuxCharge {
   /// and that pulled the morning charge down (even if it was "usual").
   final bool shortSleep;
 
+  /// How sure HUX is (null when there is no number).
+  final ChargeConfidence? confidence;
+
   const HuxCharge({
     required this.value,
     required this.morningCharge,
@@ -54,6 +58,7 @@ class HuxCharge {
     required this.label,
     this.reason,
     this.shortSleep = false,
+    this.confidence,
   });
 
   bool get hasValue => value != null;
@@ -73,6 +78,18 @@ class HuxChargeCalculator {
   static const hrvWeight = 0.4;
   static const sleepWeight = 0.4;
   static const restingHrWeight = 0.2;
+
+  // ---- v2: scaled to each person's own spread (once 7+ nights) ----
+  static const madToSd = 1.4826;
+  static const pointsPerSd = 15.0;
+
+  /// Smallest spread used, as a share of the usual value.
+  static const minSpreadHrv = 0.05, minSpreadHr = 0.02, minSpreadSleep = 0.05;
+
+  /// Breathing: counts from +1 breath/min above usual, a gentle penalty.
+  static const breathingWeight = 0.1;
+  static const breathingMinRise = 1.0;
+  static const breathingPointsPerBreath = 12.0;
 
   /// How rested the user SAID they feel (morning check-in, 1–5). Sensors
   /// can't see this; for phone-only users it's half of what we know.
@@ -129,6 +146,7 @@ class HuxChargeCalculator {
     required List<HealthSnapshot> todaySnapshots,
     required DateTime now,
     int? feel,
+    List<SleepSession> recentNights = const [],
   }) {
     if (baseline.insufficient) {
       return HuxCharge(
@@ -146,7 +164,8 @@ class HuxChargeCalculator {
     final lastHrv = lastNight?.avgHrvMs;
     if (baseHrv != null && baseHrv > 0 && lastHrv != null) {
       final diff = (lastHrv - baseHrv) / baseHrv;
-      parts.add((name: 'hrv', score: _component(diff, hrvSpanPct), weight: hrvWeight));
+      final z = _z(lastHrv - baseHrv, baseline.spreadHrvMs, baseHrv * minSpreadHrv);
+      parts.add((name: 'hrv', score: z == null ? _component(diff, hrvSpanPct) : _fromZ(z), weight: hrvWeight));
     }
 
     final baseSleep = baseline.medianTotalSleep;
@@ -155,7 +174,9 @@ class HuxChargeCalculator {
       var diff = (slept.inMinutes - baseSleep.inMinutes) / baseSleep.inMinutes;
       // Very long nights are not "better recovery".
       if (slept > longSleep && diff > 0) diff = 0;
-      parts.add((name: 'sleep', score: _component(diff, sleepSpanPct), weight: sleepWeight));
+      final z = _z(diff == 0 ? 0 : (slept.inMinutes - baseSleep.inMinutes).toDouble(), baseline.spreadSleepMinutes,
+          baseSleep.inMinutes * minSpreadSleep);
+      parts.add((name: 'sleep', score: z == null ? _component(diff, sleepSpanPct) : _fromZ(z), weight: sleepWeight));
     }
 
     final baseHr = baseline.medianRestingHeartRateBpm;
@@ -163,7 +184,22 @@ class HuxChargeCalculator {
     if (baseHr != null && baseHr > 0 && lastHr != null) {
       // Lower resting HR than usual = better recovery.
       final diff = (baseHr - lastHr) / baseHr;
-      parts.add((name: 'hr', score: _component(diff, restingHrSpanPct), weight: restingHrWeight));
+      final z = _z(baseHr - lastHr, baseline.spreadRestingHeartRateBpm, baseHr * minSpreadHr);
+      parts.add((name: 'hr', score: z == null ? _component(diff, restingHrSpanPct) : _fromZ(z), weight: restingHrWeight));
+    }
+
+    // Breathing rate counts only when clearly ABOVE usual (a strain
+    // sign); a normal or lower rate leaves the Charge alone.
+    final baseResp = baseline.medianRespiratoryRateBrpm;
+    final lastResp = lastNight?.avgRespiratoryRateBrpm;
+    if (baseResp != null && lastResp != null && parts.isNotEmpty) {
+      final up = lastResp - baseResp;
+      final spread = baseline.spreadRespiratoryRateBrpm;
+      final clear = up >= breathingMinRise && (spread == null || up >= 2 * spread * madToSd);
+      if (clear) {
+        final penalty = (up * breathingPointsPerBreath).clamp(0.0, 30.0);
+        parts.add((name: 'breathing', score: usualNightCharge - penalty, weight: breathingWeight));
+      }
     }
 
     if (feel != null && feel >= 1 && feel <= 5 && parts.isNotEmpty) {
@@ -225,8 +261,23 @@ class HuxChargeCalculator {
       label: windingDown ? 'Winding down' : _label(level),
       reason: _reason(parts, drain, short ? slept : null),
       shortSleep: short,
+      confidence: ChargeConfidence.of(lastNight: lastNight, baseline: baseline, recentNights: recentNights),
     );
   }
+
+  /// Robust z: difference over the person's spread (MAD × 1.48 ≈ one
+  /// standard deviation), never below [floor] so a very steady person's
+  /// tiny wobble isn't read as a big change. Null without a spread yet.
+  static double? _z(double diff, double? mad, double floor) {
+    if (mad == null) return null;
+    final sd = (mad * madToSd) < floor ? floor : mad * madToSd;
+    if (sd <= 0) return null;
+    final z = diff / sd;
+    return z > 3 ? 3 : (z < -3 ? -3 : z);
+  }
+
+  /// 70 at usual; each standard deviation moves it [pointsPerSd].
+  static double _fromZ(double z) => (usualNightCharge + z * pointsPerSd).clamp(0.0, 100.0);
 
   /// 70 at the user's usual; ±span moves it by 30 points; clamped 0–100.
   static double _component(double diff, double span) =>
@@ -265,6 +316,7 @@ class HuxChargeCalculator {
       'hrv' => better ? 'Your body recovered better than usual overnight.' : 'Your body recovered less than usual overnight.',
       'sleep' => better ? 'You slept longer than usual.' : 'You slept less than usual.',
       'feel' => better ? 'You said you feel rested.' : 'You said you feel tired.',
+      'breathing' => 'You breathed faster than usual overnight.',
       _ => better ? 'Your heart rested more than usual overnight.' : 'Your heart worked harder than usual overnight.',
     };
   }

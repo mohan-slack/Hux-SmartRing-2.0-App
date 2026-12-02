@@ -4,7 +4,7 @@
 /// share by tapping Share (no health details beyond these numbers).
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../theme/hux_fonts.dart';
 
 import '../core/progress/monthly_report.dart';

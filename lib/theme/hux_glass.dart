@@ -16,7 +16,7 @@
 /// keeps its own BackdropFilter in app_shell.dart, blurring genuinely
 /// scrolling content.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'hux_tokens.dart';
 

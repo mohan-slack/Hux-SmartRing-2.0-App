@@ -3,7 +3,7 @@
 /// tap-to-call help numbers, and controls to clear or stop sharing.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../theme/hux_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 

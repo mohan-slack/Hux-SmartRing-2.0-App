@@ -8,7 +8,7 @@
 /// and its TextField is still using the controller.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme/hux_tokens.dart';
 

@@ -3,7 +3,7 @@
 /// sheet opens instead. HUX itself sends nothing.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -59,10 +59,10 @@ class _WhatsAppShareButtonState extends State<WhatsAppShareButton> {
       } catch (_) {}
       if (opened || !mounted) return;
       final box = context.findRenderObject();
-      await Share.share(
-        text,
+      await SharePlus.instance.share(ShareParams(
+        text: text,
         sharePositionOrigin: box is RenderBox && box.hasSize ? box.localToGlobal(Offset.zero) & box.size : null,
-      );
+      ));
     } catch (_) {
       // Sharing was cancelled or isn't available: nothing to do.
     } finally {

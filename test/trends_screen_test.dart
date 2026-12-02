@@ -6,7 +6,7 @@
 /// See today_screen_test.dart for why real async DB work here goes
 /// through `tester.runAsync()` rather than `pumpAndSettle()`.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:hux_app/core/ring/ring_models.dart';
@@ -78,7 +78,13 @@ void main() {
     await settle(tester);
 
     expect(find.text('Not enough data to show trends yet'), findsNothing);
+    // The morning Charge hero card sits above the charts.
+    expect(find.text('Morning charge'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Sleep duration'), 200);
+    await tester.pump();
     expect(find.text('Sleep duration'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Avg HRV'), 200);
+    await tester.pump();
     expect(find.text('Avg HRV'), findsOneWidget);
     // The glass chart cards are taller (hero numeral above each chart),
     // so the third card sits below the fold on the default test surface

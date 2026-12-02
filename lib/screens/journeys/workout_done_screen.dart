@@ -3,7 +3,7 @@
 /// storm; one celebration, then out of the way.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../theme/hux_fonts.dart';
 
 import '../../core/journeys/workout_log.dart';

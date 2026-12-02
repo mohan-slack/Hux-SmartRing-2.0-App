@@ -10,6 +10,7 @@ import '../cycle/cycle_service.dart';
 import '../modes/mode.dart';
 import '../modes/mode_service.dart';
 import '../profile/profile_service.dart';
+import '../ring/health_sources.dart';
 import '../ring/ring_models.dart';
 import '../storage/health_store.dart';
 import 'baseline.dart';
@@ -75,9 +76,11 @@ class ReadoutService {
           if (!c.wake.toUtc().isBefore(reference.subtract(baselineWindow)) && !c.wake.toUtc().isAfter(reference)) c,
       ],
     );
-    final baseline = await _cycleBaseline(reference) ?? PersonalBaseline.fromSleepSessions(history);
-
     final lastNight = await this.lastNight(now: reference);
+    // HRV baseline from the same app as last night's HRV (see SleepSession.hrvSource).
+    final hrvSource = lastNight?.hrvSource;
+    final baseline =
+        await _cycleBaseline(reference, hrvSource) ?? PersonalBaseline.fromSleepSessions(history, hrvSource: hrvSource);
 
     // "Today" is the user's LOCAL day: in IST, UTC midnight is 05:30 AM,
     // which used to drop everything from local midnight to 05:30.
@@ -101,13 +104,26 @@ class ReadoutService {
         }
       }
     }
-    final charge = const HuxChargeCalculator().calculate(
+    var charge = const HuxChargeCalculator().calculate(
       baseline: baseline,
       lastNight: lastNight,
       todaySnapshots: todaySnapshots,
       now: reference,
       feel: feel?.score,
+      recentNights: [
+        for (final s in history)
+          if (lastNight == null || s.wakeTime.isBefore(lastNight.wakeTime)) s,
+      ],
     );
+    // No night yet but a source normally sends one: say we're waiting
+    // for it, not "no sleep" (Garmin on iPhone, for one, sends only
+    // while its app is open).
+    if (lastNight == null && charge.value == null && !baseline.insufficient) {
+      final waiting = await waitingForSleepLabel();
+      if (waiting != null) {
+        charge = HuxCharge(value: null, morningCharge: null, level: null, label: waiting);
+      }
+    }
     // Onboarding answers tune the plan (sleep minimum, gentler wording).
     var tuning = ProfileTuning.standard;
     try {
@@ -207,7 +223,7 @@ class ReadoutService {
 
   /// Same-phase baseline, or null to use the normal one (Cycle off, no
   /// phase today, or fewer than [PersonalBaseline.minDaysRequired] nights).
-  Future<PersonalBaseline?> _cycleBaseline(DateTime reference) async {
+  Future<PersonalBaseline?> _cycleBaseline(DateTime reference, String? hrvSource) async {
     final cycle = _cycle;
     if (cycle == null) return null;
     try {
@@ -222,10 +238,27 @@ class ReadoutService {
         return p != null && (p == CyclePhase.luteal) == luteal;
       }).toList();
       final recent = matched.length > 14 ? matched.sublist(matched.length - 14) : matched;
-      final b = PersonalBaseline.fromSleepSessions(recent);
+      final b = PersonalBaseline.fromSleepSessions(recent, hrvSource: hrvSource);
       return b.insufficient ? null : b;
     } catch (_) {
       return null; // never block the readout
+    }
+  }
+
+  /// "Waiting for Oura to send last night" when an app has sent sleep
+  /// before, or null. Garmin sends to Apple Health only while its app is
+  /// open, so it gets a nudge to open it.
+  Future<String?> waitingForSleepLabel() async {
+    try {
+      final sources = (await HealthSourcesStore(_store).load()).of(HealthKind.sleep).sources;
+      if (sources.isEmpty) return null;
+      final name = sources.first;
+      if (name.toLowerCase().contains('garmin') || name == 'Connect') {
+        return 'Waiting for last night — open Garmin Connect to send it';
+      }
+      return 'Waiting for $name to send last night';
+    } catch (_) {
+      return null;
     }
   }
 

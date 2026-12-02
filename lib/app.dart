@@ -2,7 +2,7 @@
 /// from the composition root (main.dart) — this file never constructs
 /// a RingAdapter, HealthStore, or service itself.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'core/auth/auth_models.dart';
@@ -20,6 +20,8 @@ import 'core/profile/profile_service.dart';
 import 'core/ring/data_source.dart';
 import 'core/storage/health_store.dart';
 import 'core/sync/sync_service.dart';
+import 'core/vault/doc_reader.dart';
+import 'core/vault/vault_service.dart';
 import 'screens/app_shell.dart';
 import 'screens/auth/welcome_screen.dart';
 import 'screens/legal/privacy_consent_screen.dart';
@@ -44,6 +46,10 @@ class HuxApp extends StatefulWidget {
   final NudgeService? nudgeService;
   final EnvironmentService? environmentService;
 
+  /// Health Vault; null = the Profile row is hidden.
+  final VaultService? vaultService;
+  final DocStructurer? docStructurer;
+
   /// Brand intro over the first screen (off in tests; main.dart decides).
   final IntroMode introMode;
 
@@ -61,6 +67,8 @@ class HuxApp extends StatefulWidget {
     this.coachInvoke,
     this.nudgeService,
     this.environmentService,
+    this.vaultService,
+    this.docStructurer,
     this.introMode = IntroMode.off,
   });
 
@@ -125,6 +133,8 @@ class _HuxAppState extends State<HuxApp> {
         coachInvoke: widget.coachInvoke,
         nudgeService: widget.nudgeService,
         environmentService: widget.environmentService,
+        vaultService: widget.vaultService,
+        docStructurer: widget.docStructurer,
       ),
     );
   }
@@ -152,6 +162,10 @@ class _AuthGate extends StatelessWidget {
   final NudgeService? nudgeService;
   final EnvironmentService? environmentService;
 
+  /// Health Vault; null = the Profile row is hidden.
+  final VaultService? vaultService;
+  final DocStructurer? docStructurer;
+
   const _AuthGate({
     required this.authService,
     required this.store,
@@ -165,6 +179,8 @@ class _AuthGate extends StatelessWidget {
     this.coachInvoke,
     this.nudgeService,
     this.environmentService,
+    this.vaultService,
+    this.docStructurer,
   });
 
   @override
@@ -186,6 +202,7 @@ class _AuthGate extends StatelessWidget {
           profileService: profileService,
           authService: authService,
           nudgeService: nudgeService,
+          vaultService: vaultService,
           builder: (restart) => AppShell(
             onLocalDataDeleted: restart,
             store: store,
@@ -200,6 +217,8 @@ class _AuthGate extends StatelessWidget {
             coachInvoke: coachInvoke,
             nudgeService: nudgeService,
             environmentService: environmentService,
+            vaultService: vaultService,
+            docStructurer: docStructurer,
             autoSync: true,
           ),
         );
@@ -219,6 +238,9 @@ class _OwnedShell extends StatefulWidget {
   /// Used to cancel the previous account's reminders on a data wipe.
   final NudgeService? nudgeService;
 
+  /// The previous account's Vault (images, key) is wiped with its data.
+  final VaultService? vaultService;
+
   /// Builds the app; `restart` re-runs these first-run checks (used
   /// after "Delete data on this phone").
   final Widget Function(VoidCallback restart) builder;
@@ -231,6 +253,7 @@ class _OwnedShell extends StatefulWidget {
     this.profileService,
     this.authService,
     this.nudgeService,
+    this.vaultService,
   });
 
   @override
@@ -244,8 +267,10 @@ class _OwnedShellState extends State<_OwnedShell> {
   late Future<({bool consent, bool onboarding})> _guard = _runGuard();
 
   Future<({bool consent, bool onboarding})> _runGuard() async {
-    await ensureLocalDataBelongsTo(widget.store, widget.userId,
-        onWipe: widget.nudgeService?.cancelEverything);
+    await ensureLocalDataBelongsTo(widget.store, widget.userId, onWipe: () async {
+      await widget.nudgeService?.cancelEverything();
+      await widget.vaultService?.wipe();
+    });
     final needsConsent = await PrivacyService(widget.store).needsConsent();
     final profiles = widget.profileService;
     final needsOnboarding = profiles != null && await profiles.loadProfile() == null;

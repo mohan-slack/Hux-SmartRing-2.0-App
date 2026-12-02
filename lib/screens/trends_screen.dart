@@ -8,17 +8,19 @@
 /// core/trends/night_row.dart; this file only charts them.
 
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/checkin/sleep_checkin.dart';
 import '../core/meaning/baseline.dart';
 import '../core/storage/health_store.dart';
+import '../core/trends/charge_history.dart';
 import '../core/trends/night_row.dart';
 import '../theme/hux_motion.dart';
 import '../theme/hux_page.dart';
 import '../theme/hux_tokens.dart';
 import '../widgets/hux/hux_3d.dart';
 import '../widgets/wellness_note.dart';
+import 'progress/charge_trend_card.dart';
 
 /// Single-letter weekday labels, [DateTime.weekday]-indexed (1 = Mon).
 const _weekdayInitials = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -82,8 +84,9 @@ class TrendsScreen extends StatefulWidget {
 class _TrendsData {
   final List<NightRow> rows;
   final PersonalBaseline baseline;
+  final List<ChargeDay> charges;
 
-  const _TrendsData({required this.rows, required this.baseline});
+  const _TrendsData({required this.rows, required this.baseline, this.charges = const []});
 }
 
 class _TrendsScreenState extends State<TrendsScreen> {
@@ -115,8 +118,8 @@ class _TrendsScreenState extends State<TrendsScreen> {
     final now = (widget.now ?? DateTime.now)().toUtc();
     final baselineStart = now.subtract(_baselineWindow);
     final displayStart = now.subtract(Duration(days: range.days));
-    final queryStart =
-        displayStart.isBefore(baselineStart) ? displayStart : baselineStart;
+    // Each morning's Charge needs the 14 nights before it.
+    final queryStart = displayStart.subtract(chargeBaselineWindow);
 
     final sessions = await SleepCheckInService.nightsBetween(widget.store, queryStart, now);
     // Stress/active-calories are daytime figures with no baseline
@@ -130,7 +133,14 @@ class _TrendsScreenState extends State<TrendsScreen> {
     final rows = buildNightRows(
         from: displayStart, to: now, sessions: sessions, snapshots: snapshots);
 
-    return _TrendsData(rows: rows, baseline: baseline);
+    final local = (widget.now ?? DateTime.now)().toLocal();
+    final charges = morningCharges(
+      rows: rows,
+      history: sessions,
+      today: DateTime.utc(local.year, local.month, local.day),
+    );
+
+    return _TrendsData(rows: rows, baseline: baseline, charges: charges);
   }
 
   void _onRangeChanged(_Range range) {
@@ -183,7 +193,10 @@ class _TrendsScreenState extends State<TrendsScreen> {
                       return const _EmptyPlaceholder();
                     }
                     return _TrendsCharts(
-                        rows: data.rows, baseline: data.baseline);
+                        rows: data.rows,
+                        baseline: data.baseline,
+                        charges: data.charges,
+                        month: _range == _Range.thirtyDays);
                   },
                 ),
               ),
@@ -266,8 +279,10 @@ String _dayLabel(DateTime d) => '${_weekdayShort[d.weekday - 1]} ${d.day}';
 class _TrendsCharts extends StatelessWidget {
   final List<NightRow> rows;
   final PersonalBaseline baseline;
+  final List<ChargeDay> charges;
+  final bool month;
 
-  const _TrendsCharts({required this.rows, required this.baseline});
+  const _TrendsCharts({required this.rows, required this.baseline, this.charges = const [], this.month = false});
 
   static final _metrics = <_Metric>[
     _Metric('Steps', Icons.directions_walk_rounded, HuxColors.ringSteps, 'steps', _Better.higher, (r) => r.steps),
@@ -320,6 +335,10 @@ class _TrendsCharts extends StatelessWidget {
             ),
           ),
         ),
+        if (charges.where((c) => c.value != null).length >= 2) ...[
+          const SizedBox(height: HuxSpacing.lg),
+          HuxEntrance(index: 1, child: ChargeTrendCard(days: charges, month: month)),
+        ],
         const SizedBox(height: HuxSpacing.lg),
         HuxEntrance(
           index: 1,

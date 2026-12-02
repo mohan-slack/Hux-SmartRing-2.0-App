@@ -1,7 +1,7 @@
 /// Walk after meals: one switch, your usual meal times, done.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/nudges/nudge_planner.dart';
 import '../core/nudges/nudge_service.dart';

@@ -39,6 +39,10 @@ class NightRow {
   /// [HealthSnapshot.steps] reading, like [activeEnergyKcal].
   final double? steps;
 
+  /// The session behind this night (the longest one), for charts that
+  /// need more than the averages above, e.g. the morning Charge.
+  final SleepSession? session;
+
   const NightRow({
     required this.night,
     this.sleepDuration,
@@ -48,6 +52,7 @@ class NightRow {
     this.avgStressIndex,
     this.activeEnergyKcal,
     this.steps,
+    this.session,
   });
 }
 
@@ -133,6 +138,7 @@ List<NightRow> buildNightRows({
       avgStressIndex: averageOf(daySnapshots, (s) => s.stressIndex),
       activeEnergyKcal: maxOf(daySnapshots, (s) => s.activeEnergyKcal),
       steps: maxOf(daySnapshots, (s) => s.steps),
+      session: session,
     ));
   }
   return rows;

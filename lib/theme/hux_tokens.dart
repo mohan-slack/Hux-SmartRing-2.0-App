@@ -19,7 +19,7 @@
 /// same role [inkOnAccent] always played.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/meaning/daily_readout.dart';
 

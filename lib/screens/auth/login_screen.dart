@@ -3,7 +3,7 @@
 /// other screen in this app follows for its own backing service.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth/auth_models.dart';
 import '../../core/auth/auth_service.dart';

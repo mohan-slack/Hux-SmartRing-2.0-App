@@ -1,7 +1,7 @@
 /// Onboarding screen: tap through, skip all, answers reach onDone.
 /// Run with: flutter test
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hux_app/core/profile/user_profile.dart';
 import 'package:hux_app/screens/onboarding/onboarding_screen.dart';

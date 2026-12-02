@@ -4,7 +4,7 @@
 ///
 /// Talks only to [WeeklyStoryService].
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/meaning/weekly_story.dart';
 import '../theme/hux_motion.dart';

@@ -2,7 +2,7 @@
 /// each food with its protein, carbs and fat.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../theme/hux_fonts.dart';
 
 import '../../core/food/nutrients.dart';

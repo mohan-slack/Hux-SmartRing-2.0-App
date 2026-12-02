@@ -6,7 +6,7 @@
 /// skipped, and "Skip all" finishes straight away with defaults.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../theme/hux_fonts.dart';
 
 import '../../core/profile/user_profile.dart';

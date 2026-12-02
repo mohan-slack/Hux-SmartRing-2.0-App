@@ -7,7 +7,7 @@
 ///   for planned features, never a fake screen.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/profile/feature_catalog.dart';
 import '../core/profile/profile_service.dart';

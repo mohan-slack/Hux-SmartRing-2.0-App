@@ -433,3 +433,6 @@ verify_jwt = false
 
 [functions.air-heat]
 verify_jwt = false
+
+[functions.doc-read]
+verify_jwt = false

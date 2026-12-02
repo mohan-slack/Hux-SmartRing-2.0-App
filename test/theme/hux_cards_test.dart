@@ -4,7 +4,7 @@
 /// zero), a real value renders as expected, and pumpAndSettle() never
 /// hangs (every animation here is the one-shot HuxChartGrowIn builder).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hux_app/theme/hux_cards.dart';
 

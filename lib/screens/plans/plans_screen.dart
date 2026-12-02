@@ -1,7 +1,7 @@
 /// Guided plans: recommended for you first, then all six.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/plans/plan_library.dart';
 import '../../core/plans/plan_models.dart';

@@ -1,7 +1,7 @@
 /// Small shared pieces for the Cycle screens.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:local_auth/local_auth.dart';
 
 import '../../core/cycle/cycle_models.dart';
