@@ -5,13 +5,17 @@ library;
 
 import 'package:flutter/services.dart';
 
+/// What changed in sleep since the last sync: the earliest new/edited
+/// sample, and the ids of deleted samples (so their nights can go).
+typedef SleepChanges = ({DateTime? earliest, bool deleted, Set<String> deletedIds});
+
 class HealthKitChanges {
   const HealthKitChanges._();
   static const _channel = MethodChannel('hux/health_changes');
 
   /// Earliest changed sleep start and whether anything was deleted, or
   /// null when unknown (first call, error, not an iPhone): read as usual.
-  static Future<({DateTime? earliest, bool deleted})?> sleep() async {
+  static Future<SleepChanges?> sleep() async {
     try {
       final r = await _channel.invokeMapMethod<String, Object?>('sleepChanges');
       return parse(r);
@@ -21,12 +25,14 @@ class HealthKitChanges {
   }
 
   /// Pure: turns the native reply into the record. Visible for tests.
-  static ({DateTime? earliest, bool deleted})? parse(Map<String, Object?>? r) {
+  static SleepChanges? parse(Map<String, Object?>? r) {
     if (r == null || r['first'] == true) return null;
     final ms = r['earliestMs'];
+    final ids = r['deletedIds'];
     return (
       earliest: ms is int ? DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true) : null,
       deleted: r['deleted'] == true,
+      deletedIds: {if (ids is List) for (final x in ids) if (x is String) x},
     );
   }
 }

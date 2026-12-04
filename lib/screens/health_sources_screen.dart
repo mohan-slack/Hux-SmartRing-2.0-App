@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/oura/oura_auth.dart';
 import '../core/ring/health_sources.dart';
 import '../core/storage/health_store.dart';
 import '../theme/hux_tokens.dart';
@@ -27,6 +28,8 @@ class HealthSourcesScreen extends StatefulWidget {
 class _HealthSourcesScreenState extends State<HealthSourcesScreen> {
   HealthSourceReport? _r;
   bool _syncing = false;
+  bool? _oura;
+  bool _ouraBusy = false;
 
   @override
   void initState() {
@@ -36,7 +39,32 @@ class _HealthSourcesScreenState extends State<HealthSourcesScreen> {
 
   Future<void> _load() async {
     final r = await HealthSourcesStore(widget.store).load();
-    if (mounted) setState(() => _r = r);
+    final oura = await OuraConnection.auth?.connected;
+    if (mounted) {
+      setState(() {
+        _r = r;
+        _oura = oura;
+      });
+    }
+  }
+
+  Future<void> _connectOura() async {
+    final auth = OuraConnection.auth;
+    if (auth == null || _ouraBusy) return;
+    setState(() => _ouraBusy = true);
+    try {
+      await auth.connect();
+      if (widget.onSync != null) await widget.onSync!();
+    } on OuraConnectException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {}
+    if (mounted) setState(() => _ouraBusy = false);
+    await _load();
+  }
+
+  Future<void> _disconnectOura() async {
+    await OuraConnection.auth?.disconnect();
+    await _load();
   }
 
   Future<void> _sync() async {
@@ -88,6 +116,38 @@ class _HealthSourcesScreenState extends State<HealthSourcesScreen> {
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                         : const Icon(Icons.sync_rounded),
                     label: Text(_syncing ? 'Checking…' : 'Check again'),
+                  ),
+                ],
+                if (OuraConnection.auth != null) ...[
+                  const SizedBox(height: 16),
+                  HuxTile(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const HuxTileLabel('Oura ring'),
+                        const SizedBox(height: 6),
+                        Text(
+                          _oura == true
+                              ? 'Connected. HUX reads your nightly HRV, heart rate and breathing straight from Oura.'
+                              : 'Oura keeps HRV out of Apple Health. Connect your Oura account so HUX can use it. '
+                                  'Needs an active Oura membership.',
+                          style: TextStyle(fontSize: 14, height: 1.4, color: huxInk),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Your Oura sign-in stays on this phone; HUX\'s servers never see your Oura data.',
+                          style: TextStyle(fontSize: 13, height: 1.35, color: huxMuted),
+                        ),
+                        const SizedBox(height: 8),
+                        if (_oura == true)
+                          TextButton(onPressed: _disconnectOura, child: const Text('Disconnect Oura'))
+                        else
+                          FilledButton(
+                            onPressed: _ouraBusy ? null : _connectOura,
+                            child: Text(_ouraBusy ? 'Connecting…' : 'Connect Oura'),
+                          ),
+                      ],
+                    ),
                   ),
                 ],
                 const SizedBox(height: 16),

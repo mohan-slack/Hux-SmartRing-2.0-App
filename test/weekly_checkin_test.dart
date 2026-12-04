@@ -11,7 +11,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 WeekScore week({int? sleep, int? move, int? food, int? lastWeek}) => WeekScore({
       ScorePart.sleep: PartScore(ScorePart.sleep, sleep, const [], const ['Average 7h 20m a night (6 nights)']),
-      ScorePart.energy: const PartScore(ScorePart.energy, null, [], ['Needs 3 nights of ring data.']),
+      ScorePart.energy: const PartScore(ScorePart.energy, null, [], ['Needs 3 nights of heart data from your watch or ring.']),
       ScorePart.move: PartScore(ScorePart.move, move, const [], const ['Step goal reached on 2 of 7 days']),
       ScorePart.food: PartScore(ScorePart.food, food, const [], const ['Food logged on 3 of 7 days']),
     }, lastWeek: lastWeek);

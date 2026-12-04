@@ -56,6 +56,11 @@ import UserNotifications
       Face3DChannel.register(messenger: registrar.messenger())
     }
 
+    // hux/incoming: PDFs and photos opened in HUX from WhatsApp, Files or Mail.
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HuxIncomingFiles") {
+      IncomingFilesPlugin.register(with: registrar)
+    }
+
     // hux/secure: Health Vault privacy shield (lib/screens/vault/vault_widgets.dart).
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HuxSecure") {
       let channel = FlutterMethodChannel(name: "hux/secure", binaryMessenger: registrar.messenger())
@@ -166,7 +171,9 @@ final class Face3DChannel {
           result(FlutterError(code: "no_view", message: nil, details: nil))
           return
         }
-        let vc = Face3DCaptureViewController { values in
+        // split: two back-to-back halves for Face check's repeat check.
+        let split = (call.arguments as? [String: Any])?["split"] as? Bool ?? false
+        let vc = Face3DCaptureViewController(split: split) { values in
           if let values {
             result(FlutterStandardTypedData(float32: values.withUnsafeBufferPointer { Data(buffer: $0) }))
           } else {
@@ -199,11 +206,15 @@ final class Face3DCaptureViewController: UIViewController, ARSCNViewDelegate {
   private var finished = false
 
   private var sums: [Float] = []
+  private var sumsB: [Float] = []
   private var frames = 0
   private var lastNose: simd_float3?
-  private let needed = 45 // about 1.5 s of still frames at 30 fps
+  private let half = 45 // about 1.5 s of still frames at 30 fps
+  private let split: Bool
+  private var needed: Int { split ? half * 2 : half }
 
-  init(done: @escaping ([Float]?) -> Void) {
+  init(split: Bool = false, done: @escaping ([Float]?) -> Void) {
+    self.split = split
     self.done = done
     super.init(nibName: nil, bundle: nil)
   }
@@ -284,30 +295,133 @@ final class Face3DCaptureViewController: UIViewController, ARSCNViewDelegate {
     let still = lastNose.map { simd_distance($0, pos) < 0.002 } ?? false
     lastNose = pos
 
+    // Relaxed face: a smile, open jaw or puffed cheeks change the shape.
+    func shape(_ k: ARFaceAnchor.BlendShapeLocation) -> Float { face.blendShapes[k]?.floatValue ?? 0 }
+    let relaxed = shape(.jawOpen) < 0.15 && shape(.mouthSmileLeft) < 0.25 && shape(.mouthSmileRight) < 0.25
+      && shape(.cheekPuff) < 0.15
+
     let verts = face.geometry.vertices
-    guard facing && still else {
+    guard facing && still && relaxed else {
       frames = 0
       sums = []
+      sumsB = []
       DispatchQueue.main.async {
-        self.label.text = facing ? "Keep still" : "Look straight at the phone"
+        self.label.text = !facing ? "Look straight at the phone" : (!relaxed ? "Relax your face" : "Keep still")
       }
       return
     }
     if sums.isEmpty { sums = [Float](repeating: 0, count: verts.count * 3) }
+    if split && sumsB.isEmpty { sumsB = [Float](repeating: 0, count: verts.count * 3) }
+    let second = split && frames >= half
     for (i, v) in verts.enumerated() {
-      sums[i * 3] += v.x
-      sums[i * 3 + 1] += v.y
-      sums[i * 3 + 2] += v.z
+      if second {
+        sumsB[i * 3] += v.x
+        sumsB[i * 3 + 1] += v.y
+        sumsB[i * 3 + 2] += v.z
+      } else {
+        sums[i * 3] += v.x
+        sums[i * 3 + 1] += v.y
+        sums[i * 3 + 2] += v.z
+      }
     }
     frames += 1
     DispatchQueue.main.async {
       self.label.text = "Hold still… \(Int(Float(self.frames) / Float(self.needed) * 100))%"
     }
     if frames >= needed {
-      let n = Float(frames)
-      let avg = sums.map { $0 / n }
+      let avg: [Float]
+      if split {
+        let n = Float(half)
+        avg = sums.map { $0 / n } + sumsB.map { $0 / n }
+      } else {
+        let n = Float(frames)
+        avg = sums.map { $0 / n }
+      }
       DispatchQueue.main.async { self.finish(avg) }
     }
+  }
+}
+
+// MARK: - Files opened in HUX (hux/incoming)
+
+/// "Open in HUX" / "Copy to HUX" from WhatsApp, Files or Mail (the PDF and
+/// image types are declared in Info.plist). Each file is copied into the
+/// app's private caches folder; Dart takes the paths (incoming_files.dart),
+/// reads them on the phone and deletes the copies. Non-file URLs (sign-in
+/// callbacks) are left for other plugins.
+final class IncomingFilesPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
+  private var channel: FlutterMethodChannel?
+  private var pending: [String] = []
+  private static let maxBytes = 25 * 1024 * 1024
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let instance = IncomingFilesPlugin()
+    let channel = FlutterMethodChannel(name: "hux/incoming", binaryMessenger: registrar.messenger())
+    instance.channel = channel
+    registrar.addMethodCallDelegate(instance, channel: channel)
+    registrar.addApplicationDelegate(instance)
+    registrar.addSceneDelegate(instance)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "take":
+      result(pending)
+      pending = []
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  // Cold launch from "Open in HUX".
+  func scene(
+    _ scene: UIScene,
+    willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions?
+  ) -> Bool {
+    let files = (connectionOptions?.urlContexts ?? []).map(\.url).filter(\.isFileURL)
+    if files.isEmpty { return false }
+    accept(files)
+    return true
+  }
+
+  // App already running.
+  func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) -> Bool {
+    let files = URLContexts.map(\.url).filter(\.isFileURL)
+    if files.isEmpty { return false }
+    accept(files)
+    return true
+  }
+
+  // Before the UIScene lifecycle (kept for older setups).
+  func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
+    guard url.isFileURL else { return false }
+    accept([url])
+    return true
+  }
+
+  private func accept(_ urls: [URL]) {
+    let fm = FileManager.default
+    guard let caches = fm.urls(for: .cachesDirectory, in: .userDomainMask).first else { return }
+    let dir = caches.appendingPathComponent("hux-incoming", isDirectory: true)
+    try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+    for url in urls {
+      let scoped = url.startAccessingSecurityScopedResource()
+      defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+      let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+      if size > IncomingFilesPlugin.maxBytes { continue }
+      let ext = url.pathExtension.lowercased()
+      let dest = dir.appendingPathComponent("\(UUID().uuidString).\(ext.isEmpty ? "bin" : ext)")
+      do {
+        try fm.copyItem(at: url, to: dest)
+        pending.append(dest.path)
+      } catch {
+        continue
+      }
+      // Files handed over via "Copy to" land in Documents/Inbox: remove them.
+      if url.path.contains("/Inbox/") { try? fm.removeItem(at: url) }
+    }
+    channel?.invokeMethod("arrived", arguments: nil)
   }
 }
 
@@ -375,7 +489,8 @@ final class HealthChangesChannel {
           return
         }
         let earliest = (added ?? []).map { $0.startDate }.min()
-        var reply: [String: Any] = ["first": false, "deleted": !(deleted ?? []).isEmpty]
+        let gone = (deleted ?? []).prefix(500).map { $0.uuid.uuidString }
+        var reply: [String: Any] = ["first": false, "deleted": !gone.isEmpty, "deletedIds": Array(gone)]
         if let e = earliest {
           reply["earliestMs"] = Int64(e.timeIntervalSince1970 * 1000)
         }

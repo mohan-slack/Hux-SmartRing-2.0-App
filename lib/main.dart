@@ -4,6 +4,10 @@
 
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show LicenseEntryWithLineBreaks, LicenseRegistry;
+import 'package:flutter/services.dart';
+import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -15,6 +19,8 @@ import 'core/auth/supabase_config.dart';
 import 'core/food/meal_analyzer.dart';
 import 'core/environment/environment_service.dart';
 import 'core/nudges/notification_budget.dart';
+import 'core/oura/oura_auth.dart';
+import 'core/oura/oura_sync.dart';
 import 'core/ring/health_adapter/health_kit_changes.dart';
 import 'core/nudges/notifier.dart';
 import 'core/nudges/nudge_service.dart';
@@ -54,6 +60,15 @@ const _sourceEnv = String.fromEnvironment('HUX_SOURCE', defaultValue: _isRelease
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Fonts ship inside the app (assets/google_fonts/): never fetched from
+  // Google at runtime, so they work offline and nothing is sent to Google.
+  GoogleFonts.config.allowRuntimeFetching = false;
+  LicenseRegistry.addLicense(() async* {
+    for (final f in ['OFL-PlusJakartaSans.txt', 'OFL-Sora.txt']) {
+      final text = await rootBundle.loadString('assets/google_fonts/$f');
+      yield LicenseEntryWithLineBreaks(const ['google_fonts'], text);
+    }
+  });
 
   if (!SupabaseConfig.isConfigured) {
     // Built without `--dart-define-from-file=.env` (or .env is empty).
@@ -107,12 +122,15 @@ Future<void> main() async {
   // Zepp/Samsung often push data late) starting at local midnight so
   // daily step totals stay whole; first sync pulls 30 days so the
   // baseline isn't empty on day one (Health Connect allows 30 days back).
+  // Set below when Oura is configured; runs after each health sync.
+  OuraSync? ouraSync;
   final syncService = SyncService(
     ring,
     store,
     overlap: const Duration(days: 3),
     firstSyncWindow: const Duration(days: 30),
     alignToDayStart: true,
+    afterSync: () async => ouraSync?.run(),
   );
   final modeService = ModeService(store);
   // Cycle (opt-in): phase-matched baselines + one discreet reminder.
@@ -132,6 +150,21 @@ Future<void> main() async {
       debugPrint('Edge function $name failed: ${e.status} ${e.details}');
       throw FunctionCallException(e.status, e.details?.toString());
     }
+  }
+
+  // Oura API (optional): nightly HRV, heart rate and breathing that Oura
+  // keeps out of Apple Health. Tokens stay on the phone; the oura-auth
+  // function only swaps codes using the client secret.
+  if (SupabaseConfig.ouraEnabled) {
+    final ouraAuth = OuraAuth(
+      clientId: SupabaseConfig.ouraClientId,
+      redirectUri: SupabaseConfig.ouraRedirectUri,
+      invoke: invokeFunction,
+      store: SecureOuraTokenStore(),
+      browser: (url, scheme) => FlutterWebAuth2.authenticate(url: url, callbackUrlScheme: scheme),
+    );
+    OuraConnection.auth = ouraAuth;
+    ouraSync = OuraSync(auth: ouraAuth, store: store);
   }
 
   final mealAnalyzer = RemoteMealAnalyzer(invokeFunction);

@@ -390,6 +390,7 @@ MappedSleepSession _buildSession(
       avgHeartRateBpm: avgInt(hrPoints),
       avgHrvMs: avgInt(hrvOneSource),
       hrvSource: hrvSource,
+      sourceIds: [for (final p in kept) if (p.uuid.isNotEmpty) p.uuid],
       minSpo2Percent: minSpo2,
       avgSkinTempCelsius: avgTemp,
       avgRespiratoryRateBrpm: avgRespRate,

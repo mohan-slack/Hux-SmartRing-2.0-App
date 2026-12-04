@@ -37,7 +37,6 @@ import '../core/profile/profile_service.dart';
 import '../core/ring/ring_models.dart';
 import '../core/storage/health_store.dart';
 import '../core/sync/sync_service.dart';
-import '../theme/hux_cards.dart';
 import '../theme/hux_glass.dart';
 import '../theme/hux_motion.dart';
 import '../theme/hux_theme_controller.dart';
@@ -70,6 +69,18 @@ enum _Phase { priming, syncing, loadingReadout, ready, error }
 /// "battery read failed/unavailable" rather than a plausible-looking
 /// percent — never render that sentinel as a literal number here.
 int? _sanitizeBattery(int? raw) => (raw == null || raw < 0) ? null : raw;
+
+/// The hero headline on Home. Usually last night's readout headline; but a
+/// short night that left Charge low after an otherwise normal recovery
+/// would pair "Running low" with "Right in your normal range", so it names
+/// the cause instead. Stretched/run-down headlines already agree with a low
+/// number and stay. Public so tests expect exactly what the hero shows.
+String todayHeadline(DailyReadout readout) {
+  final charge = readout.charge;
+  final low = charge?.level == ChargeLevel.low || charge?.level == ChargeLevel.veryLow;
+  final recoveredOk = readout.state == RecoveryState.steady || readout.state == RecoveryState.recharged;
+  return charge?.shortSleep == true && low && recoveredOk ? 'Short night — go easy today' : readout.headline;
+}
 
 class TodayScreen extends StatefulWidget {
   final HealthStore store;
@@ -944,10 +955,7 @@ class _ReadoutBody extends StatelessWidget {
             onTap: () => _open(FeatureId.sleepRegularity),
           ))),
         ],
-        if (batteryPercent != null) ...[
-          gap,
-          pad(_RingCard(batteryPercent: batteryPercent!, sendTestBuzz: sendTestBuzz)),
-        ],
+        // Ring battery + test buzz card: back with the HUX ring phase.
         if (featured.isNotEmpty && onOpenFeature != null && onSeeAllFeatures != null) ...[
           const SizedBox(height: HuxSpacing.lg),
           pad(ForYouSection(featured: featured, onOpen: onOpenFeature!, onSeeAll: onSeeAllFeatures!)),
@@ -1265,7 +1273,8 @@ class _Hero extends StatelessWidget {
                       Text(c.label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xB3FFFFFF))),
                     ],
                     const SizedBox(height: 8),
-                    Text(readout.headline, style: huxDisplay(19, color: Colors.white, height: 1.22)),
+                    Text(todayHeadline(readout),
+                        style: huxDisplay(19, color: Colors.white, height: 1.22)),
                     if (dayNote != null) ...[
                       const SizedBox(height: 4),
                       Text(dayNote, style: const TextStyle(fontSize: 13, height: 1.3, color: Color(0xCCFFFFFF))),
@@ -1865,54 +1874,6 @@ class _BedtimesTile extends StatelessWidget {
           HuxBedtimeWeek(
             nights: [for (final n in insights.nights7) n == null ? null : (bed: n.bed, wake: n.wake)],
             targetBed: targetBed,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Only when a ring is connected: battery and a test buzz.
-class _RingCard extends StatelessWidget {
-  final int batteryPercent;
-  final Future<void> Function() sendTestBuzz;
-
-  const _RingCard({required this.batteryPercent, required this.sendTestBuzz});
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return GlassPanel(
-      child: Row(
-        children: [
-          HuxScoreRing(
-            progress: batteryPercent / 100,
-            centerText: '$batteryPercent%',
-            color: HuxColors.accentIndigo,
-            size: 52,
-            stroke: 6,
-          ),
-          const SizedBox(width: HuxSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Your ring', style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                Text('Battery', style: text.bodySmall),
-              ],
-            ),
-          ),
-          OutlinedButton.icon(
-            onPressed: () => NudgeModal.show(
-              context,
-              title: 'Test your ring',
-              message: "Send one vibration to confirm it's connected.",
-              icon: Icons.vibration,
-              primaryLabel: 'Buzz now',
-              onPrimary: sendTestBuzz,
-            ),
-            icon: const Icon(Icons.vibration, size: 18),
-            label: const Text('Test ring'),
           ),
         ],
       ),

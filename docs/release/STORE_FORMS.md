@@ -63,7 +63,7 @@ providers that process it for HUX (Supabase, Groq, Open-Meteo) is **not**
 | Health and fitness → **Fitness info** (steps, step goal, streak, activity) | Yes | No | No ¹ | Optional | App functionality, Personalisation |
 | Messages → **Other in-app messages** (coach chat, reported replies) | Yes | No | No | Optional | App functionality |
 | Photos and videos → **Photos** (meal photos) | Yes | No | No ¹ | Optional | App functionality |
-| Health and fitness → **Health info** (Health Vault: text of a scanned document, names/IDs removed, only with AI help on) | Yes | No | No ¹ | Optional | App functionality |
+| Health and fitness → **Health info** (Health Records: text of a scanned document, names/IDs removed, only with AI help on) | Yes | No | No ¹ | Optional | App functionality |
 | Location → **Approximate location** (city picked for air and heat) | Yes | No | Yes | Optional | App functionality |
 
 ¹ HUX itself is ephemeral (nothing stored), but the AI provider may keep data
@@ -287,7 +287,7 @@ own terms are still 18+; that's allowed.
 - New `coach-report` function and `coach_reports` table with 90-day retention.
 - Privacy notice and policy updated to match.
 
-- Health Vault (Phase 1a): CAMERA permission (document scanner), FLAG_SECURE
+- Health Records (Phase 1a): CAMERA permission (document scanner), FLAG_SECURE
   on Vault screens, `doc-read` function (text only) and the `doc` usage kind.
   Vault records and page images stay on the phone (encrypted) and are not
   "collected". Health Connect / HealthKit declarations are unchanged.
@@ -309,7 +309,7 @@ own terms are still 18+; that's allowed.
 Paste into App Store Connect → App Review Information → Notes (Apple asks
 apps using face tracking to explain their use of face data):
 
-> HUX uses ARKit face tracking (TrueDepth camera) only in Health Vault →
+> HUX uses ARKit face tracking (TrueDepth camera) only in Health Records →
 > Recovery → "Face swelling (3D)", started by the user. The app averages the
 > face geometry over about 3 seconds on the device and keeps three numbers in
 > millimetres (left cheek fullness, right cheek fullness, nose tip offset from
@@ -317,9 +317,9 @@ apps using face tracking to explain their use of face data):
 > week by week. The face mesh, images and depth data are never stored, never
 > leave the device, are not shared with third parties, and are not used for
 > identification, authentication, advertising or analytics. The three numbers
-> are stored encrypted on the device inside the Health Vault, are excluded from
-> backups, and are deleted when the user turns the Vault off.
+> are stored encrypted on the device inside the Health Records, are excluded from
+> backups, and are deleted when the user turns Health Records off.
 
-The privacy policy section on Health Vault recovery check-ins says the same
+The privacy policy section on Health Records recovery check-ins says the same
 (required: the policy must describe face-data use).
 

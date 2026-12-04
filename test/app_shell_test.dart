@@ -95,10 +95,10 @@ void main() {
     ));
     await settle(tester);
 
-    expect(find.text('DEMO — simulated ring data'), findsOneWidget);
+    expect(find.text('DEMO — simulated health data'), findsOneWidget);
 
     await tapTab(tester, 'Progress');
-    expect(find.text('DEMO — simulated ring data'), findsOneWidget);
+    expect(find.text('DEMO — simulated health data'), findsOneWidget);
     expect(find.text('This week'), findsOneWidget); // Score opens first
     await tester.tap(find.text('Trends'));
     await settle(tester);
@@ -114,14 +114,14 @@ void main() {
     expect(find.text('Your week, in plain words'), findsOneWidget);
 
     await tapTab(tester, 'Plans');
-    expect(find.text('DEMO — simulated ring data'), findsOneWidget);
+    expect(find.text('DEMO — simulated health data'), findsOneWidget);
     expect(find.text('Walk & run'), findsOneWidget);
 
     await tapTab(tester, 'Coach');
-    expect(find.text('DEMO — simulated ring data'), findsOneWidget);
+    expect(find.text('DEMO — simulated health data'), findsOneWidget);
 
     await tapTab(tester, 'Home');
-    expect(find.text('DEMO — simulated ring data'), findsOneWidget);
+    expect(find.text('DEMO — simulated health data'), findsOneWidget);
     await drain(tester);
   });
 
@@ -302,7 +302,7 @@ void main() {
       // to pump here, just pinning the default so it can't drift
       // silently.
       const defaultSource = RingDataSource.mock;
-      expect(defaultSource.bannerText, 'DEMO — simulated ring data');
+      expect(defaultSource.bannerText, 'DEMO — simulated health data');
     });
 
     testWidgets('shows the DEMO banner for RingDataSource.mock',
@@ -336,7 +336,7 @@ void main() {
       ));
       await settle(tester);
 
-      expect(find.text('DEMO — simulated ring data'), findsOneWidget);
+      expect(find.text('DEMO — simulated health data'), findsOneWidget);
       expect(
           find.text('From your health app'), findsNothing);
       await drain(tester);
@@ -374,7 +374,7 @@ void main() {
       await settle(tester);
 
       expect(find.text('From your health app'), findsNothing);
-      expect(find.text('DEMO — simulated ring data'), findsNothing);
+      expect(find.text('DEMO — simulated health data'), findsNothing);
       await drain(tester);
     });
   });

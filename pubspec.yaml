@@ -29,6 +29,8 @@ dependencies:
   flutter_tts: ^4.2.5
   # Tap-to-call help numbers (112, 108, Tele-MANAS) in coach chat.
   url_launcher: ^6.3.1
+  # Oura connect: in-app browser sign-in with a hux:// callback.
+  flutter_web_auth_2: ^6.1.0
   # "Download my data" (DPDP right to a copy): share the JSON export.
   # 13.x: file_picker 13 needs win32 6 (share_plus 10 pinned win32 5).
   share_plus: ^13.3.1
@@ -92,3 +94,5 @@ flutter:
     - assets/images/photos/
     - assets/images/brand/
     - assets/splash/splash_bg.png
+    # Bundled fonts (google_fonts finds them by file name): no download, works offline.
+    - assets/google_fonts/

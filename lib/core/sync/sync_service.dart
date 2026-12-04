@@ -113,7 +113,12 @@ class SyncService {
     this.maxAttempts = 3,
     this.baseBackoff = const Duration(seconds: 2),
     this.alignToDayStart = false,
+    this.afterSync,
   });
+
+  /// Extra sources to pull after the main sync saved (e.g. the Oura API).
+  /// Failures are ignored: they never fail the main sync.
+  final Future<void> Function()? afterSync;
 
   /// When the last successful sync finished (in memory, this run only)
   /// — lets the UI skip a resume-sync that just happened.
@@ -205,6 +210,11 @@ class SyncService {
     final snapshotsSaved = await _store.saveSnapshots(result.snapshots);
     final sessionsSaved =
         await _store.saveSleepSessions(result.sleepSessions);
+    // Nights deleted in the source app go too (after saving: a re-read
+    // night no longer contains the deleted samples, so it stays).
+    if (result.deletedSleepIds.isNotEmpty) {
+      await _store.deleteSleepBySourceIds(result.deletedSleepIds);
+    }
     // A FIRST sync that found nothing at all usually means access was
     // quietly denied (iOS never says) or the health app is still
     // empty. Don't set a watermark: the next sync retries the full
@@ -214,6 +224,12 @@ class SyncService {
       await _store.setLastSyncedUpTo(result.syncedUpTo);
     }
     lastSuccessAt = DateTime.now();
+    final extra = afterSync;
+    if (extra != null) {
+      try {
+        await extra();
+      } catch (_) {}
+    }
 
     return SyncOutcome(
       success: true,

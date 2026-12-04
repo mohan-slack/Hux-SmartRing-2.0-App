@@ -32,12 +32,24 @@ class Face3D {
   }
 
   /// Null when cancelled.
-  static Future<FaceScan3D?> capture() async {
-    final raw = await _channel.invokeMethod<Object?>('capture');
-    if (raw is Float32List) return FaceScan3D([for (final v in raw) v.toDouble()]);
+  static Future<FaceScan3D?> capture() async => _floats(await _channel.invokeMethod<Object?>('capture'))
+      .then((v) => v == null ? null : FaceScan3D(v));
+
+  /// Two back-to-back halves of one capture (Face check's repeat check).
+  /// Null when cancelled.
+  static Future<(FaceScan3D, FaceScan3D)?> captureHalves() async {
+    final v = await _floats(await _channel.invokeMethod<Object?>('capture', {'split': true}));
+    if (v == null || v.length < 6 || v.length.isOdd) return null;
+    final mid = v.length ~/ 2;
+    if (mid % 3 != 0) return null;
+    return (FaceScan3D(v.sublist(0, mid)), FaceScan3D(v.sublist(mid)));
+  }
+
+  static Future<List<double>?> _floats(Object? raw) async {
+    if (raw is Float32List) return [for (final v in raw) v.toDouble()];
     if (raw is Uint8List) {
       final f = raw.buffer.asFloat32List(raw.offsetInBytes, raw.lengthInBytes ~/ 4);
-      return FaceScan3D([for (final v in f) v.toDouble()]);
+      return [for (final v in f) v.toDouble()];
     }
     return null;
   }

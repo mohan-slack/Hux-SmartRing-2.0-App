@@ -4,6 +4,8 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/storage/health_store.dart';
+import '../../core/vault/daily_life.dart';
 import '../../core/vault/doctor_summary.dart';
 import '../../core/vault/doctor_summary_pdf.dart';
 import '../../core/vault/vault_service.dart';
@@ -11,19 +13,28 @@ import '../../theme/hux_tokens.dart';
 import 'pdf_text_rasterizer.dart';
 
 /// [personId] null = the user's own summary, else a family member's.
+/// [store] adds the last 4 weeks of sleep, heart and steps (the user's
+/// own summary only: family members' watch data isn't on this phone).
 Future<void> showDoctorSummarySheet(
   BuildContext context,
   VaultService vault, {
   DateTime Function()? now,
   String? personId,
   String? name,
+  HealthStore? store,
 }) =>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: HuxColors.bg,
-      builder: (_) => _DoctorSummarySheet(vault: vault, now: now ?? DateTime.now, personId: personId, name: name),
+      builder: (_) => _DoctorSummarySheet(
+        vault: vault,
+        now: now ?? DateTime.now,
+        personId: personId,
+        name: name,
+        store: personId == null ? store : null,
+      ),
     );
 
 class _DoctorSummarySheet extends StatefulWidget {
@@ -31,7 +42,8 @@ class _DoctorSummarySheet extends StatefulWidget {
   final DateTime Function() now;
   final String? personId;
   final String? name;
-  const _DoctorSummarySheet({required this.vault, required this.now, this.personId, this.name});
+  final HealthStore? store;
+  const _DoctorSummarySheet({required this.vault, required this.now, this.personId, this.name, this.store});
 
   @override
   State<_DoctorSummarySheet> createState() => _DoctorSummarySheetState();
@@ -39,7 +51,11 @@ class _DoctorSummarySheet extends StatefulWidget {
 
 class _DoctorSummarySheetState extends State<_DoctorSummarySheet> {
   late final _name = TextEditingController(text: widget.name ?? '');
-  final Set<SummarySection> _sections = {...SummarySection.values};
+  late final List<SummarySection> _available = [
+    for (final s in SummarySection.values)
+      if (s != SummarySection.dailyLife || widget.store != null) s,
+  ];
+  late final Set<SummarySection> _sections = {..._available};
   bool _lastYear = true;
   bool _busy = false;
 
@@ -59,6 +75,9 @@ class _DoctorSummarySheetState extends State<_DoctorSummarySheet> {
         name: _name.text,
         sections: _sections,
         months: _lastYear ? 12 : null,
+        dailyLife: widget.store != null && _sections.contains(SummarySection.dailyLife)
+            ? await DailyLife.load(widget.store!, now)
+            : const [],
       );
       if (summary.isEmpty) {
         if (!mounted) return;
@@ -102,7 +121,8 @@ class _DoctorSummarySheetState extends State<_DoctorSummarySheet> {
               Text('Doctor summary', style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
               Text(
-                'A PDF of your medicines, latest results and reports, to show or send to your doctor. '
+                'A PDF of your medicines, latest results and reports, plus your last 4 weeks of sleep, heart and '
+                'steps from your watch, to show or send to your doctor. '
                 'It is made on your phone; you choose where it goes.',
                 style: text.bodyMedium?.copyWith(color: HuxColors.mutedText),
               ),
@@ -119,7 +139,7 @@ class _DoctorSummarySheetState extends State<_DoctorSummarySheet> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final s in SummarySection.values)
+                  for (final s in _available)
                     FilterChip(
                       label: Text(s.label),
                       selected: _sections.contains(s),

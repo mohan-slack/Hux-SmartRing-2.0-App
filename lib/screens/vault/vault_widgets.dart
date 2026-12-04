@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 
+import '../../core/storage/health_store.dart';
+import '../../core/vault/daily_life.dart';
 import '../../core/vault/lab_parser.dart';
 import '../../core/vault/vault_models.dart';
 import '../../theme/hux_fonts.dart';
@@ -28,7 +30,7 @@ class VaultLock {
 
   static Future<bool> unlock() async {
     try {
-      return await LocalAuthentication().authenticate(localizedReason: 'Unlock Health Vault');
+      return await LocalAuthentication().authenticate(localizedReason: 'Unlock Health Records');
     } catch (_) {
       return false;
     }
@@ -190,7 +192,9 @@ class VaultSectionTitle extends StatelessWidget {
 }
 
 /// One test over time: chart with the latest report's range, history.
-Future<void> showLabTrend(BuildContext context, LabSeries series) => showModalBottomSheet<void>(
+/// With [store] (the user's own results), each result also shows the 30
+/// days of sleep, heart and steps before it, from their watch or ring.
+Future<void> showLabTrend(BuildContext context, LabSeries series, {HealthStore? store}) => showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -198,14 +202,15 @@ Future<void> showLabTrend(BuildContext context, LabSeries series) => showModalBo
       builder: (c) => SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-          child: _LabTrendBody(series),
+          child: _LabTrendBody(series, store: store),
         ),
       ),
     );
 
 class _LabTrendBody extends StatelessWidget {
   final LabSeries series;
-  const _LabTrendBody(this.series);
+  final HealthStore? store;
+  const _LabTrendBody(this.series, {this.store});
 
   @override
   Widget build(BuildContext context) {
@@ -263,6 +268,7 @@ class _LabTrendBody extends StatelessWidget {
               ],
             ),
           ),
+        if (store != null) _BeforeTests(series: series, store: store!),
         const SizedBox(height: 12),
         Text(
           'Each lab prints its own range, so compare with the same lab when you can. '
@@ -270,6 +276,84 @@ class _LabTrendBody extends StatelessWidget {
           style: TextStyle(fontSize: 13, height: 1.4, color: HuxColors.mutedText),
         ),
       ],
+    );
+  }
+}
+
+/// "The 30 days before each test": sleep, heart asleep and steps from the
+/// user's watch or ring, beside each result. Shown alongside, never as a
+/// cause: HUX doesn't say one explains the other.
+class _BeforeTests extends StatefulWidget {
+  final LabSeries series;
+  final HealthStore store;
+  const _BeforeTests({required this.series, required this.store});
+
+  @override
+  State<_BeforeTests> createState() => _BeforeTestsState();
+}
+
+class _BeforeTestsState extends State<_BeforeTests> {
+  late final Future<List<DailyLifeWeek?>> _future =
+      DailyLife.beforeTests(widget.store, [for (final p in widget.series.points) p.date]).catchError((Object _) => <DailyLifeWeek?>[]);
+
+  static String _sleep(Duration? d) => d == null ? '–' : '${d.inHours}h ${(d.inMinutes % 60).toString().padLeft(2, '0')}m';
+  static String _steps(int? v) => v == null ? '–' : v >= 1000 ? '${(v / 1000).toStringAsFixed(1)}k' : '$v';
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<DailyLifeWeek?>>(
+      future: _future,
+      builder: (context, snap) {
+        final rows = snap.data;
+        if (rows == null || rows.length != widget.series.points.length || rows.every((r) => r == null)) {
+          return const SizedBox.shrink();
+        }
+        final pts = widget.series.points;
+        TextStyle head() => TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: HuxColors.mutedText);
+        TextStyle cell({bool strong = false}) =>
+            TextStyle(fontSize: 14, fontWeight: strong ? FontWeight.w700 : FontWeight.w500, color: HuxColors.ink);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 16),
+            Text('Your 30 days before each test',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: HuxColors.ink)),
+            const SizedBox(height: 2),
+            Text('Averages from your watch or ring, shown alongside the result.',
+                style: TextStyle(fontSize: 13, color: HuxColors.mutedText)),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(flex: 3, child: Text('Test', style: head())),
+              Expanded(flex: 2, child: Text('Sleep', style: head())),
+              Expanded(flex: 2, child: Text('Heart asleep', style: head())),
+              Expanded(flex: 2, child: Text('Steps', style: head())),
+            ]),
+            for (var i = pts.length - 1; i >= 0; i--)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(children: [
+                  Expanded(
+                    flex: 3,
+                    child: Text('${vaultDate(pts[i].date)}\n${pts[i].value.valueLabel}', style: cell(strong: true)),
+                  ),
+                  if (rows[i] case final w?) ...[
+                    Expanded(flex: 2, child: Text(_sleep(w.avgSleep), style: cell())),
+                    Expanded(flex: 2, child: Text(w.heartAsleep == null ? '–' : '${w.heartAsleep} bpm', style: cell())),
+                    Expanded(flex: 2, child: Text(_steps(w.steps), style: cell())),
+                  ] else
+                    Expanded(
+                      flex: 6,
+                      child: Text('No watch data from then', style: TextStyle(fontSize: 13, color: HuxColors.mutedText)),
+                    ),
+                ]),
+              ),
+            Text(
+              'This shows what your days looked like, not what caused a result. Many things affect lab values.',
+              style: TextStyle(fontSize: 12, height: 1.4, color: HuxColors.mutedText),
+            ),
+          ],
+        );
+      },
     );
   }
 }

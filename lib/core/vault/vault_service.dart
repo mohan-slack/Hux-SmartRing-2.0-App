@@ -11,13 +11,16 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
+import '../face/face_check.dart';
 import '../nudges/notifier.dart';
+import '../nudges/nudge_planner.dart';
 import '../storage/health_store.dart';
 import 'lab_parser.dart';
 import 'med_schedule.dart';
 import 'medicine_cabinet.dart';
 import 'personal_fit.dart';
 import 'recovery.dart';
+import 'vault_backup.dart';
 import 'vault_extras.dart';
 import 'vault_crypto.dart';
 import 'vault_models.dart';
@@ -75,6 +78,9 @@ class VaultData {
   /// Medicine packs at home with expiry dates.
   final List<StockItem> cabinet;
 
+  /// Weekly Face check scans, oldest first (core/face/face_check.dart).
+  final List<FaceCheck> faceChecks;
+
   const VaultData({
     this.docs = const [],
     this.taken = const {},
@@ -83,6 +89,7 @@ class VaultData {
     this.recovery = const [],
     this.people = const [],
     this.cabinet = const [],
+    this.faceChecks = const [],
   });
 
   /// The records of one person: null = the user (with pain, fit and
@@ -95,6 +102,7 @@ class VaultData {
         recovery: personId == null ? recovery : const [],
         people: people,
         cabinet: [for (final c in cabinet) if (c.personId == personId) c],
+        faceChecks: personId == null ? faceChecks : const [],
       );
 
   VaultPerson? person(String? id) => id == null ? null : people.where((p) => p.id == id).firstOrNull;
@@ -107,6 +115,7 @@ class VaultData {
     List<RecoveryEntry>? recovery,
     List<VaultPerson>? people,
     List<StockItem>? cabinet,
+    List<FaceCheck>? faceChecks,
   }) =>
       VaultData(
         docs: docs ?? this.docs,
@@ -116,6 +125,7 @@ class VaultData {
         recovery: recovery ?? this.recovery,
         people: people ?? this.people,
         cabinet: cabinet ?? this.cabinet,
+        faceChecks: faceChecks ?? this.faceChecks,
       );
 
   List<RecoverySeries> get recoverySeries => RecoverySeries.group(recovery);
@@ -182,6 +192,7 @@ class VaultData {
         if (recovery.isNotEmpty) 'recovery': [for (final r in recovery) r.toJson()],
         if (people.isNotEmpty) 'people': [for (final p in people) p.toJson()],
         if (cabinet.isNotEmpty) 'cabinet': [for (final c in cabinet) c.toJson()],
+        if (faceChecks.isNotEmpty) 'face': [for (final f in faceChecks) f.toJson()],
       };
 
   static VaultData fromJson(Map<String, Object?> j) => VaultData(
@@ -209,6 +220,10 @@ class VaultData {
         cabinet: [
           for (final c in (j['cabinet'] as List?) ?? const [])
             if (c is Map) ?StockItem.fromJson(c.cast<String, Object?>()),
+        ],
+        faceChecks: [
+          for (final f in (j['face'] as List?) ?? const [])
+            if (f is Map) ?FaceCheck.fromJson(f.cast<String, Object?>()),
         ],
       );
 }
@@ -491,13 +506,108 @@ class VaultService {
     }
   }
 
+  // ---- face check -----------------------------------------------------------
+
+  /// Saves a Face check scan and sets the weekly reminder for 7 days later,
+  /// same time of day. The reminder text never mentions the body.
+  Future<void> addFaceCheck(FaceCheck check) async {
+    final data = await load();
+    await _persist(data.copyWith(faceChecks: [...data.faceChecks, check]..sort((a, b) => a.at.compareTo(b.at))));
+    final n = _notifier;
+    if (n == null) return;
+    try {
+      await n.scheduleOnce(
+        id: NudgeIds.faceCheck,
+        at: check.at.add(const Duration(days: FaceCheckSeries.everyDays)),
+        title: 'Weekly check-in',
+        body: 'Time for your 3-second scan with HUX.',
+      );
+    } catch (_) {
+      // A reminder that can't be set never blocks saving.
+    }
+  }
+
+  /// Removes one scan (e.g. a bad try).
+  Future<void> deleteFaceCheck(DateTime at) async {
+    final data = await load();
+    await _persist(data.copyWith(faceChecks: [for (final f in data.faceChecks) if (f.at != at) f]));
+    if ((await load()).faceChecks.isEmpty) {
+      try {
+        await _notifier?.cancel(NudgeIds.faceCheck);
+      } catch (_) {}
+    }
+  }
+
+  // ---- backup / restore ----------------------------------------------------
+
+  /// When the user last saved a backup file (local time), or null.
+  static const lastBackupKey = 'vault_last_backup_v1';
+
+  /// Same rule as the image folder's file names (vault_crypto.dart).
+  static final _safeImageId = RegExp(r'^[a-z0-9_-]{4,64}$');
+
+  Future<DateTime?> lastBackup() async =>
+      DateTime.tryParse((await _store.readSetting(lastBackupKey)) ?? '')?.toLocal();
+
+  Set<String> _imageIds(VaultData d) => {
+        for (final doc in d.docs) ...doc.imageIds,
+        for (final r in d.recovery)
+          if (r.photoId != null) r.photoId!,
+      };
+
+  /// Every record, family member, check-in and photo, locked with
+  /// [password] (vault_backup.dart). The caller saves the bytes as a file.
+  Future<Uint8List> makeBackup(String password, {int iterations = VaultBackup.defaultIterations}) async {
+    final data = await load();
+    final images = <String, Uint8List>{};
+    for (final id in _imageIds(data)) {
+      final sealed = await _files.read(id);
+      if (sealed == null) continue; // already missing on this phone
+      images[id] = await _cipher.open(sealed);
+    }
+    final bytes = await VaultBackup.seal(
+      VaultBackupPayload(made: _now(), vault: data.toJson(), images: images),
+      password,
+      iterations: iterations,
+    );
+    await _store.writeSetting(lastBackupKey, _now().toUtc().toIso8601String());
+    return bytes;
+  }
+
+  /// Opens a backup file without changing anything, so the screen can say
+  /// what's in it before the user confirms.
+  Future<VaultBackupPayload> readBackup(List<int> bytes, String password) => VaultBackup.open(bytes, password);
+
+  /// Replaces the records on this phone with [backup]'s, re-locked with
+  /// this phone's key, and re-plans reminders. Returns the record count.
+  Future<int> restoreBackup(VaultBackupPayload backup) async {
+    final next = VaultData.fromJson(backup.vault);
+    VaultData old;
+    try {
+      old = await load();
+    } on VaultLockedOut {
+      old = VaultData.empty;
+    }
+    final keep = _imageIds(next);
+    for (final e in backup.images.entries) {
+      if (!_safeImageId.hasMatch(e.key) || !keep.contains(e.key)) continue;
+      await _files.write(e.key, await _cipher.seal(e.value));
+    }
+    for (final id in _imageIds(old).difference(keep)) {
+      await _files.delete(id);
+    }
+    await _persist(next);
+    await syncReminders();
+    return next.docs.length;
+  }
+
   // ---- delete / export ---------------------------------------------------
 
   /// Removes every record, image and reminder, and forgets the key.
   Future<void> wipe() async {
     final n = _notifier;
     if (n != null) {
-      for (final id in [...MedReminderPlan.allIds, ...FollowUpReminders.allIds, ...CabinetReminders.allIds]) {
+      for (final id in [...MedReminderPlan.allIds, ...FollowUpReminders.allIds, ...CabinetReminders.allIds, NudgeIds.faceCheck]) {
         try {
           await n.cancel(id);
         } catch (_) {}

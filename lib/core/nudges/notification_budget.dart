@@ -116,6 +116,14 @@ class BudgetNotifier implements Notifier, WakeNotifier {
   /// Clears the "dropped" list (after the user has seen it).
   Future<void> clearDropped() => _store.writeSetting(_droppedKey, '');
 
+  /// For screens that only have the store: what the budget recorded.
+  static Future<ReminderHealth> healthIn(HealthStore store, {DateTime? now}) async {
+    final b = BudgetNotifier(_NoOs(), store, now: now == null ? null : () => now);
+    return ReminderHealth(pending: await b.pendingCount(), dropped: await b.dropped());
+  }
+
+  static Future<void> clearDroppedIn(HealthStore store) => store.writeSetting(_droppedKey, '');
+
   /// How many reminders HUX believes are pending.
   Future<int> pendingCount() => _serial(() async => (await _pruned()).length);
 
@@ -237,3 +245,35 @@ class BudgetNotifier implements Notifier, WakeNotifier {
         await _inner.cancelAll();
       });
 }
+
+/// What the reminder budget knows, for the "Reminder check" screen.
+class ReminderHealth {
+  final int pending;
+
+  /// Reminder ids dropped because the budget was full, oldest first.
+  final List<int> dropped;
+  const ReminderHealth({required this.pending, required this.dropped});
+
+  int get droppedMedicines => dropped.where(NudgeIds.isMedicine).length;
+  int get droppedOther => dropped.length - droppedMedicines;
+  bool get ok => dropped.isEmpty;
+}
+
+/// A notifier that does nothing (read-only use of the ledger).
+class _NoOs implements Notifier {
+  @override
+  Future<void> init() async {}
+  @override
+  Future<bool> requestPermission() async => false;
+  @override
+  Future<void> scheduleDaily(DailyNudge nudge) async {}
+  @override
+  Future<void> scheduleWeekly(WeeklyNudge nudge) async {}
+  @override
+  Future<void> scheduleOnce({required int id, required DateTime at, required String title, required String body}) async {}
+  @override
+  Future<void> cancel(int id) async {}
+  @override
+  Future<void> cancelAll() async {}
+}
+

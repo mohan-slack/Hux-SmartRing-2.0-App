@@ -6,6 +6,7 @@
 /// interpreted. Pure Dart; doctor_summary_pdf.dart draws it.
 library;
 
+import 'daily_life.dart';
 import 'recovery.dart';
 import 'vault_models.dart';
 import 'vault_service.dart';
@@ -13,6 +14,7 @@ import 'vault_service.dart';
 enum SummarySection {
   medicines('Medicines'),
   labs('Lab results'),
+  dailyLife('Sleep, heart and steps'),
   reports('Scan and visit reports'),
   pain('Pain'),
   recovery('Recovery check-ins'),
@@ -72,6 +74,7 @@ class DoctorSummary {
     String? name,
     Set<SummarySection> sections = const {...SummarySection.values},
     int? months = 12,
+    List<DailyLifeWeek> dailyLife = const [],
   }) {
     final since = months == null ? null : DateTime(now.year, now.month - months, now.day);
     bool inRange(DateTime d) => since == null || !d.isBefore(since);
@@ -131,6 +134,29 @@ class DoctorSummary {
         headers: const ['Test', 'Result', 'Range', 'vs range', 'Date', 'Previous'],
         rows: rows,
         flagged: flagged,
+      ));
+    }
+
+    if (sections.contains(SummarySection.dailyLife)) {
+      String week(DailyLifeWeek w) {
+        final end = w.start.add(const Duration(days: 6));
+        const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        return w.start.month == end.month
+            ? '${w.start.day}-${end.day} ${m[end.month - 1]}'
+            : '${w.start.day} ${m[w.start.month - 1]} - ${end.day} ${m[end.month - 1]}';
+      }
+
+      String sleep(Duration? d) => d == null ? '' : '${d.inHours} h ${(d.inMinutes % 60).toString().padLeft(2, '0')} m';
+      String steps(int? v) => v == null ? '' : v.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (x) => '${x[1]},');
+      tables.add(SummaryTable(
+        title: 'Sleep, heart and steps, last 4 weeks',
+        note: "Weekly averages from the patient's own watch or ring (via Apple Health or Health Connect). "
+            'Consumer devices: for context, not for diagnosis.',
+        headers: const ['Week', 'Sleep a night', 'Heart rate asleep', 'Steps a day', 'Nights measured'],
+        rows: [
+          for (final w in dailyLife)
+            [week(w), sleep(w.avgSleep), w.heartAsleep == null ? '' : '${w.heartAsleep} bpm', steps(w.steps), '${w.nights}'],
+        ],
       ));
     }
 

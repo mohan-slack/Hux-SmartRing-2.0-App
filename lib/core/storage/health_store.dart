@@ -24,6 +24,10 @@ abstract class HealthStore {
   /// re-saving a session replaces it and its segments atomically.
   Future<int> saveSleepSessions(List<SleepSession> sessions);
 
+  /// Removes stored nights built from any of these source sample ids
+  /// (the source app deleted them). Returns how many nights went.
+  Future<int> deleteSleepBySourceIds(Set<String> ids);
+
   /// Snapshots in [from, to), oldest first.
   Future<List<HealthSnapshot>> snapshotsBetween(DateTime from, DateTime to);
 

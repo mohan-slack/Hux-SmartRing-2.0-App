@@ -143,7 +143,7 @@ void main() {
     ));
     await settle(tester);
 
-    expect(find.text(expectedReadout.headline), findsOneWidget);
+    expect(find.text(todayHeadline(expectedReadout)), findsOneWidget);
     if (expectedReadout.actions.isNotEmpty) {
       await openWhy(tester);
       for (final action in expectedReadout.actions) {
@@ -382,7 +382,7 @@ void main() {
     ));
     await settle(tester);
 
-    expect(find.text(expectedReadout.headline), findsOneWidget);
+    expect(find.text(todayHeadline(expectedReadout)), findsOneWidget);
     if (expectedReadout.actions.isNotEmpty) {
       await openWhy(tester);
       for (final action in expectedReadout.actions) {
@@ -442,24 +442,10 @@ void main() {
     await tester.pump();
     expect(find.text('Steps'), findsOneWidget);
 
-    // Ring card: verify it renders, and exercise the real
-    // Test ring -> NudgeModal -> sendTestBuzz() -> vibrate() path
-    // BEFORE scrolling further down (scrolling past it would leave
-    // nothing at this position to tap afterwards).
-    await tester.scrollUntilVisible(find.text('Test ring'), 300);
-    await tester.pump();
-    expect(find.text('Battery'), findsOneWidget);
-    expect(find.text('Test ring'), findsOneWidget);
-
-    await tester.tap(find.text('Test ring'));
-    await tester.pumpAndSettle();
-    expect(find.text('Buzz now'), findsOneWidget);
-
-    await tester.tap(find.text('Buzz now'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Buzz now'), findsNothing);
-    expect(tester.takeException(), isNull);
+    // No ring card on Home until the HUX ring phase, even when the
+    // source reports a battery (the demo adapter does).
+    expect(find.text('Test ring'), findsNothing);
+    expect(find.text('Your ring'), findsNothing);
 
     // Last night tile (with stage chips), then the Why sheet.
     await tester.scrollUntilVisible(find.text('Last night'), -300);

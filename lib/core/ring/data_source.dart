@@ -18,7 +18,7 @@ extension RingDataSourceBanner on RingDataSource {
   /// (The provisional Aizo BLE ring source lives on the `ring/aizo-ble`
   /// git branch, not in v1.)
   String get bannerText => switch (this) {
-        RingDataSource.mock => 'DEMO — simulated ring data',
+        RingDataSource.mock => 'DEMO — simulated health data',
         RingDataSource.health => 'From your health app',
       };
 }

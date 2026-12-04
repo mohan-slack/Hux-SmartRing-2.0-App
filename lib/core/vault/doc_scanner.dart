@@ -37,6 +37,10 @@ enum ScanSource { camera, gallery, pdf }
 abstract class DocScanner {
   /// Null when the user cancels.
   Future<ScannedPages?> scan(ScanSource source);
+
+  /// A PDF or photo shared into HUX from another app (WhatsApp, Files,
+  /// email). Null when this scanner can't read files.
+  Future<ScannedPages?> fromFile(String path) async => null;
 }
 
 class DocScanException implements Exception {
@@ -51,6 +55,31 @@ class DeviceDocScanner implements DocScanner {
 
   /// Largest PDF HUX will open, bytes.
   static const maxPdfBytes = 25 * 1024 * 1024;
+
+  /// Photos HUX accepts from other apps (by file extension).
+  static const imageExtensions = {'jpg', 'jpeg', 'png', 'webp'};
+
+  @override
+  Future<ScannedPages?> fromFile(String path) async {
+    final file = File(path);
+    if (!await file.exists()) return null;
+    if (await file.length() > maxPdfBytes) {
+      throw const DocScanException('That file is too big (over 25 MB).');
+    }
+    final ext = path.split('.').last.toLowerCase();
+    if (ext == 'pdf') return _pdfBytes(await file.readAsBytes());
+    if (!imageExtensions.contains(ext)) {
+      throw const DocScanException('HUX can read PDFs and photos of reports.');
+    }
+    final reader = PageReader();
+    try {
+      final text = await reader.read(path);
+      final page = await compute(shrinkPage, await file.readAsBytes());
+      return ScannedPages([page], text);
+    } finally {
+      await reader.close();
+    }
+  }
 
   @override
   Future<ScannedPages?> scan(ScanSource source) async {
@@ -98,7 +127,10 @@ extension on DeviceDocScanner {
     if ((await file.length() ?? 0) > DeviceDocScanner.maxPdfBytes) {
       throw const DocScanException('That PDF is too big (over 25 MB).');
     }
-    final bytes = await file.readAsBytes();
+    return _pdfBytes(await file.readAsBytes());
+  }
+
+  Future<ScannedPages> _pdfBytes(Uint8List bytes) async {
     final reader = PageReader();
     final pages = <Uint8List>[];
     final texts = <String>[];

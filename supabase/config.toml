@@ -436,3 +436,8 @@ verify_jwt = false
 
 [functions.doc-read]
 verify_jwt = false
+
+# Oura connect: the GET redirect from Oura carries no Supabase token; POSTs
+# check the caller themselves (supabase/functions/_shared/auth.ts).
+[functions.oura-auth]
+verify_jwt = false

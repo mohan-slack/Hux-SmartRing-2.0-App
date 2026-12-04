@@ -254,7 +254,7 @@ class HuxColors {
   static const learning = Color(0xFF8C8F99);
 
   // ---- source banners (meaning unchanged — these stay SOLID) -------------
-  /// DEMO — simulated ring data. [inkOnAccent] text on this is ~10:1.
+  /// DEMO — simulated health data. [inkOnAccent] text on this is ~10:1.
   /// Deliberately never a brand gradient: the banner is a safety
   /// feature and must never blend into the design.
   static const demoAmber = Color(0xFFFFC107);

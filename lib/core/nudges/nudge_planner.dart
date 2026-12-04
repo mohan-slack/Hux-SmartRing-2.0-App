@@ -175,6 +175,9 @@ class NudgeIds {
 
   // Medicine cabinet expiry (core/vault/medicine_cabinet.dart): 1830-1834.
   static const cabinetBase = 1830;
+
+  /// Face check: one weekly 'time for your scan' (core/face/face_check.dart).
+  static const faceCheck = 1901;
   static const walkLunch = 1001;
   static const walkDinner = 1002;
   static const walkAfterLogged = 1003;

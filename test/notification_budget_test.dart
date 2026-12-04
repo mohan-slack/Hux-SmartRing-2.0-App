@@ -116,4 +116,20 @@ void main() {
     await b.scheduleOnce(id: 7002, at: now.subtract(const Duration(minutes: 1)), title: 't', body: 'b');
     expect(os.pending, isEmpty);
   });
+
+  test('reminder health for the check screen', () async {
+    for (var i = 0; i < BudgetNotifier.maxPending; i++) {
+      await once(18500 + i, 1 + i);
+    }
+    await once(18100, 500); // a far medicine waits
+    await b.scheduleDaily(const DailyNudge(id: NudgeIds.walkLunch, at: TimeOfDayHm(13, 20), title: 't', body: 'b'));
+    final h = await BudgetNotifier.healthIn(store, now: now);
+    expect(h.pending, BudgetNotifier.maxPending);
+    expect(h.droppedMedicines, 1);
+    expect(h.droppedOther, 1);
+    expect(h.ok, isFalse);
+    await BudgetNotifier.clearDroppedIn(store);
+    expect((await BudgetNotifier.healthIn(store, now: now)).ok, isTrue);
+  });
 }
+

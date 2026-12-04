@@ -5,6 +5,7 @@ library;
 import 'dart:convert';
 
 import '../auth/auth_service.dart';
+import '../oura/oura_auth.dart';
 import '../storage/health_store.dart';
 import 'privacy_notice.dart';
 
@@ -145,6 +146,10 @@ class PrivacyService {
   Future<void> deleteLocalData() async {
     await _cancelReminders();
     await _wipeVaultSafely();
+    // The Oura sign-in (if connected) goes too.
+    try {
+      await OuraConnection.auth?.disconnect();
+    } catch (_) {}
     await _store.deleteAllData();
   }
 
@@ -157,6 +162,10 @@ class PrivacyService {
     await auth.deleteAccount();
     await _cancelReminders();
     await _wipeVaultSafely();
+    // The Oura sign-in (if connected) goes too.
+    try {
+      await OuraConnection.auth?.disconnect();
+    } catch (_) {}
     await _store.deleteAllData();
     try {
       await auth.signOut();

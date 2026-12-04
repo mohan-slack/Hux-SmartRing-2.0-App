@@ -5,6 +5,7 @@ library;
 import 'package:camera/camera.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/journeys/journey_service.dart';
 import '../../core/vault/mirror_anchors.dart';
 import '../../core/vault/recovery.dart';
 import '../../core/vault/vault_models.dart';
@@ -12,6 +13,7 @@ import '../../core/vault/vault_service.dart';
 import '../../theme/hux_page.dart';
 import '../../theme/hux_tokens.dart';
 import '../../widgets/hux/hux_kit.dart';
+import 'body_map_screen.dart';
 import 'live_tracker.dart';
 import 'swelling_photos.dart';
 import 'swelling_screens.dart';
@@ -25,9 +27,12 @@ Color _trendColor(RecoveryTrend t) => switch (t) {
 
 class RecoveryScreen extends StatefulWidget {
   final VaultService vault;
+
+  /// Passed on to the Body Map ("switch to Low impact" offer).
+  final JourneyService? journeys;
   final DateTime Function()? now;
 
-  const RecoveryScreen({super.key, required this.vault, this.now});
+  const RecoveryScreen({super.key, required this.vault, this.journeys, this.now});
 
   @override
   State<RecoveryScreen> createState() => _RecoveryScreenState();
@@ -193,7 +198,18 @@ class _RecoveryScreenState extends State<RecoveryScreen> {
     final text = Theme.of(context).textTheme;
     final now = _now();
     return Scaffold(
-      appBar: AppBar(title: const Text('Recovery check-ins')),
+      appBar: AppBar(
+        title: const Text('Recovery check-ins'),
+        actions: [
+          TextButton.icon(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => BodyMapScreen(vault: widget.vault, journeys: widget.journeys, now: widget.now),
+            )),
+            icon: const Icon(Icons.accessibility_new_rounded),
+            label: const Text('Body map'),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _new,
         icon: const Icon(Icons.add_rounded),

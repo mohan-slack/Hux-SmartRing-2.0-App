@@ -125,6 +125,10 @@ class SleepSession {
   /// source gets its own baseline. Null for older nights.
   final String? hrvSource;
 
+  /// Ids of the source app's sleep samples this night was built from,
+  /// so a night deleted there can be removed here. Empty for others.
+  final List<String> sourceIds;
+
   const SleepSession({
     required this.bedtime,
     required this.wakeTime,
@@ -135,6 +139,7 @@ class SleepSession {
     this.avgSkinTempCelsius,
     this.avgRespiratoryRateBrpm,
     this.hrvSource,
+    this.sourceIds = const [],
   });
 
   Duration get totalTimeInBed => wakeTime.difference(bedtime);

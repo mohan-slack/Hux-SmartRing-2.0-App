@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Release builds need network for Supabase auth. Flutter only adds
          INTERNET to the debug/profile manifests. -->
     <uses-permission android:name="android.permission.INTERNET"/>
@@ -52,7 +53,10 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:allowBackup="false"
         android:fullBackupContent="false"
-        android:dataExtractionRules="@xml/data_extraction_rules">
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        tools:replace="android:fullBackupContent,android:dataExtractionRules">
+        <!-- tools:replace: the document scanner package ships its own backup
+             rules; HUX's (no backup of health data) must win. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -73,6 +77,16 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- Share a PDF or photo of a report into Health Records
+                 (WhatsApp, Files, Gmail). Read on the phone only. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="application/pdf"/>
+                <data android:mimeType="image/jpeg"/>
+                <data android:mimeType="image/png"/>
+                <data android:mimeType="image/webp"/>
             </intent-filter>
         </activity>
         <!-- Health Connect's "privacy policy" link for HUX (Android 13 and
@@ -116,6 +130,18 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+            <!-- Oura connect: catches the hux://oura sign-in callback (flutter_web_auth_2). -->
+        <activity
+            android:name="com.linusu.flutter_web_auth_2.CallbackActivity"
+            android:exported="true"
+            android:taskAffinity="">
+            <intent-filter android:label="flutter_web_auth_2">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="hux" />
+            </intent-filter>
+        </activity>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

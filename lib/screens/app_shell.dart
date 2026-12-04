@@ -11,6 +11,8 @@
 /// tab content scroll behind it, so the blur has something genuine to
 /// refract (see hux_glass.dart for why panels elsewhere fake it).
 
+import 'dart:io' show Platform;
+
 import 'package:material_ui/material_ui.dart';
 import '../theme/hux_fonts.dart';
 
@@ -71,11 +73,14 @@ import 'legal/privacy_account_screen.dart';
 import 'food/food_screen.dart';
 import 'for_you.dart';
 import 'health_sources_screen.dart';
+import 'reminder_health_screen.dart';
 import 'journal_screen.dart';
 import 'plans/plans_screen.dart';
 import 'sit_nudge_screen.dart';
 import 'walk_nudge_screen.dart';
 import 'vault/vault_screen.dart';
+import '../core/vault/incoming_files.dart';
+import 'face/face_check_screen.dart';
 import 'modes_screen.dart';
 import 'onboarding/onboarding_screen.dart';
 import 'today_screen.dart';
@@ -215,6 +220,7 @@ class _AppShellState extends State<AppShell> {
   @override
   void dispose() {
     _life?.dispose();
+    IncomingFiles.arrivals.removeListener(_openIncoming);
     _todayRefresh.dispose();
     _coachRefresh.dispose();
     _progressRefresh.dispose();
@@ -238,6 +244,36 @@ class _AppShellState extends State<AppShell> {
         onResume: () => NudgeEngagement(widget.store).recordOpen().catchError((Object _) {}),
       );
       WidgetsBinding.instance.addPostFrameCallback((_) => _smartNudges());
+      // PDFs and photos shared into HUX from WhatsApp, Files or email.
+      IncomingFiles.listen();
+      IncomingFiles.arrivals.addListener(_openIncoming);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openIncoming());
+    }
+  }
+
+  bool _incomingBusy = false;
+
+  /// Each shared file opens Health Records, read and ready to review.
+  Future<void> _openIncoming() async {
+    final vault = widget.vaultService;
+    if (_incomingBusy || vault == null || !mounted) return;
+    _incomingBusy = true;
+    try {
+      for (final path in await IncomingFiles.take()) {
+        if (!mounted) return;
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => VaultScreen(
+            vault: vault,
+            scanner: DeviceDocScanner(),
+            structurer: widget.docStructurer,
+            journeys: _journeys,
+            store: widget.store,
+            incomingPath: path,
+          ),
+        ));
+      }
+    } finally {
+      _incomingBusy = false;
     }
   }
 
@@ -414,6 +450,18 @@ class _AppShellState extends State<AppShell> {
     }
 
     // Features with their own screen open it on top.
+    if (id == FeatureId.healthRecords || id == FeatureId.medicineReminders || id == FeatureId.doctorReport) {
+      await _openVault();
+      return;
+    }
+    if (id == FeatureId.faceCheck) {
+      final vault = widget.vaultService;
+      if (vault == null) return;
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => FaceCheckScreen(vault: vault, store: widget.store),
+      ));
+      return;
+    }
     if (id == FeatureId.cycleTracker) {
       await _openCycle();
       return;
@@ -661,6 +709,20 @@ class _AppShellState extends State<AppShell> {
                         'Sleep, energy, food'),
                   ],
                 ),
+                if (widget.vaultService != null) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      tile(FeatureId.healthRecords, Hux3D.clipboard, HuxColors.accentIndigo,
+                          'Prescription or report', 'Kept private on this phone'),
+                      if (Platform.isIOS) ...[
+                        const SizedBox(width: 10),
+                        tile(FeatureId.faceCheck, Hux3D.person, HuxColors.accentPurple, 'Face check',
+                            '3-second weekly scan'),
+                      ],
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -668,6 +730,22 @@ class _AppShellState extends State<AppShell> {
       },
     );
     if (picked != null && mounted) await _openFeature(picked);
+  }
+
+  /// Health Records (the encrypted Vault). One way in from the menu, the
+  /// + sheet and All features.
+  Future<void> _openVault() async {
+    final vault = widget.vaultService;
+    if (vault == null) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => VaultScreen(
+        vault: vault,
+        scanner: DeviceDocScanner(),
+        structurer: widget.docStructurer,
+        journeys: _journeys,
+        store: widget.store,
+      ),
+    ));
   }
 
   /// The avatar on Home: account, privacy, answers, all features, sign out.
@@ -706,11 +784,12 @@ class _AppShellState extends State<AppShell> {
             );
         final rows = <Widget>[
           if (widget.nudgeService != null) row('briefing', 'Morning briefing', Hux3D.sun, HuxColors.ringHabit),
+          row('reminders', 'Reminder check', Hux3D.clock, HuxColors.ringHabit),
           if (widget.vaultService != null)
-            row('vault', 'Health Vault', Hux3D.clipboard, HuxColors.accentIndigo, detail: 'Encrypted'),
+            row('vault', 'Health Records', Hux3D.clipboard, HuxColors.accentIndigo, detail: 'Encrypted'),
           if (showCycle) row('cycle', 'Cycle', Hux3D.drop, HuxColors.accentPink, detail: 'Private'),
-          if (widget.dataSource == RingDataSource.health)
-            row('sources', 'Data sources', Hux3D.phone, HuxColors.ringSteps),
+          // Same menu in demo and real mode.
+          row('sources', 'Data sources', Hux3D.phone, HuxColors.ringSteps),
           row('privacy', 'Privacy & account', Hux3D.shield, HuxColors.accentIndigo),
           if (widget.profileService != null) ...[
             row('answers', 'Edit my answers', Hux3D.person, HuxColors.accentPurple),
@@ -828,16 +907,13 @@ class _AppShellState extends State<AppShell> {
           builder: (_) => BriefingScreen(nudges: widget.nudgeService!),
         ));
       case 'vault':
-        await Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => VaultScreen(
-            vault: widget.vaultService!,
-            scanner: DeviceDocScanner(),
-            structurer: widget.docStructurer,
-            journeys: _journeys,
-          ),
-        ));
+        await _openVault();
       case 'cycle':
         await _openCycle();
+      case 'reminders':
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => ReminderHealthScreen(store: widget.store),
+        ));
       case 'sources':
         await Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => HealthSourcesScreen(

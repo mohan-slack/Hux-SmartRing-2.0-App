@@ -51,10 +51,15 @@ class SyncResult {
   final List<SleepSession> sleepSessions;
   final DateTime syncedUpTo;
 
+  /// Ids of sleep samples deleted in the source app since the last sync;
+  /// stored nights built from them are removed.
+  final Set<String> deletedSleepIds;
+
   const SyncResult({
     required this.snapshots,
     required this.sleepSessions,
     required this.syncedUpTo,
+    this.deletedSleepIds = const {},
   });
 
   bool get isEmpty => snapshots.isEmpty && sleepSessions.isEmpty;

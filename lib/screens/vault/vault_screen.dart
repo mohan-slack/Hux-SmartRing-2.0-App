@@ -5,8 +5,10 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/journeys/journey_service.dart';
+import '../../core/storage/health_store.dart';
 import '../../core/vault/doc_reader.dart';
 import '../../core/vault/doc_scanner.dart';
+import '../../core/vault/incoming_files.dart';
 import '../../core/vault/lab_parser.dart';
 import '../../core/vault/med_schedule.dart';
 import '../../core/vault/vault_models.dart';
@@ -14,10 +16,10 @@ import '../../core/vault/vault_service.dart';
 import '../../theme/hux_page.dart';
 import '../../theme/hux_tokens.dart';
 import '../../widgets/hux/hux_kit.dart';
-import 'body_map_screen.dart';
 import 'cabinet_screen.dart';
 import 'doctor_summary_sheet.dart';
 import 'recovery_screen.dart';
+import 'vault_backup_screen.dart';
 import 'vault_record_screen.dart';
 import 'vault_review_screen.dart';
 import 'vault_widgets.dart';
@@ -35,6 +37,13 @@ class VaultScreen extends StatefulWidget {
   /// For the Body Map's "switch to Low impact" offer.
   final JourneyService? journeys;
 
+  /// Health data for the doctor summary's 4-week sleep, heart and steps.
+  final HealthStore? store;
+
+  /// A PDF or photo shared into HUX from another app (incoming_files.dart):
+  /// read and opened for review as soon as Health Records is open.
+  final String? incomingPath;
+
   /// Ask for fingerprint / face / PIN (off in widget tests).
   final bool useDeviceLock;
   final DateTime Function()? now;
@@ -45,6 +54,8 @@ class VaultScreen extends StatefulWidget {
     this.scanner,
     this.structurer,
     this.journeys,
+    this.store,
+    this.incomingPath,
     this.useDeviceLock = true,
     this.now,
   });
@@ -81,6 +92,9 @@ class _VaultScreenState extends State<VaultScreen> {
 
   @override
   void dispose() {
+    // A shared file never opened (Health Records left off): don't keep it.
+    final left = _incoming;
+    if (left != null) IncomingFiles.discard(left);
     VaultSecure.screenshots.removeListener(_onScreenshot);
     VaultSecure.set(false);
     super.dispose();
@@ -132,6 +146,7 @@ class _VaultScreenState extends State<VaultScreen> {
       _locked = false;
       _loading = false;
     });
+    if (_incoming != null) WidgetsBinding.instance.addPostFrameCallback((_) => _takeIncoming());
   }
 
   Future<void> _turnOn() async {
@@ -167,16 +182,36 @@ class _VaultScreenState extends State<VaultScreen> {
         ),
       );
 
+  /// The shared file, once; cleared when it has been handled.
+  late String? _incoming = widget.incomingPath;
+
   Future<void> _scan(ScanSource source) async {
     final scanner = widget.scanner;
     if (scanner == null) return;
+    await _read(() => scanner.scan(source));
+  }
+
+  /// Opens the shared file once Health Records is on and unlocked.
+  Future<void> _takeIncoming() async {
+    final path = _incoming;
+    final scanner = widget.scanner;
+    if (path == null || scanner == null || _consent == null || _locked || _lockedOut) return;
+    _incoming = null;
+    try {
+      await _read(() => scanner.fromFile(path));
+    } finally {
+      await IncomingFiles.discard(path);
+    }
+  }
+
+  Future<void> _read(Future<ScannedPages?> Function() get) async {
     final picked = await _pickType();
     if (picked == null || !mounted) return;
     // "Let HUX decide" comes back as `other` and means: guess.
     final hint = picked == VaultDocType.other ? null : picked;
     setState(() => _busy = 'Reading on your phone…');
     try {
-      final scanned = await scanner.scan(source);
+      final scanned = await get();
       if (scanned == null) {
         if (mounted) setState(() => _busy = null);
         return;
@@ -223,12 +258,6 @@ class _VaultScreenState extends State<VaultScreen> {
     await _reload();
   }
 
-  Future<void> _openBodyMap() async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => BodyMapScreen(vault: widget.vault, journeys: widget.journeys, now: widget.now),
-    ));
-    await _reload();
-  }
 
   Future<void> _settings() async {
     final c = _consent;
@@ -245,8 +274,8 @@ class _VaultScreenState extends State<VaultScreen> {
       final sure = await showDialog<bool>(
         context: context,
         builder: (d) => AlertDialog(
-          title: const Text('Turn off Health Vault?'),
-          content: const Text('Every record, page image and medicine reminder in the Vault is deleted from this phone. This cannot be undone.'),
+          title: const Text('Turn off Health Records?'),
+          content: const Text('Every record, page image and medicine reminder in Health Records is deleted from this phone. This cannot be undone.'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Keep')),
             TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Delete all')),
@@ -287,10 +316,10 @@ class _VaultScreenState extends State<VaultScreen> {
                     : _home();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Health Vault'),
+        title: const Text('Health Records'),
         actions: [
           if (_consent != null && !_locked)
-            IconButton(tooltip: 'Vault settings', onPressed: _settings, icon: const Icon(Icons.tune_rounded)),
+            IconButton(tooltip: 'Settings', onPressed: _settings, icon: const Icon(Icons.tune_rounded)),
         ],
       ),
       body: Stack(
@@ -353,7 +382,7 @@ class _VaultScreenState extends State<VaultScreen> {
             children: [
               Text(
                 'Records and page images are encrypted and stay on this phone. They are not backed up, '
-                'and HUX\'s servers never receive them. Turning the Vault off deletes everything in it.',
+                'and HUX\'s servers never receive them. Turning Health Records off deletes everything in it.',
                 style: text.bodyMedium?.copyWith(height: 1.4),
               ),
               SwitchListTile(
@@ -380,7 +409,7 @@ class _VaultScreenState extends State<VaultScreen> {
           child: FilledButton.icon(
             onPressed: _turnOn,
             icon: const Icon(Icons.lock_rounded),
-            label: const Text('Turn on Health Vault'),
+            label: const Text('Turn on Health Records'),
           ),
         ),
       ],
@@ -392,8 +421,8 @@ class _VaultScreenState extends State<VaultScreen> {
         child: HuxEmptyState(
           icon: Icons.lock_outline_rounded,
           color: vaultColor,
-          title: "The Vault can't be opened on this phone",
-          body: 'Its key is missing (for example after restoring the phone). Use Vault settings to turn it off and start again.',
+          title: "Health Records can't be opened on this phone",
+          body: 'Its key is missing (for example after restoring the phone). If you saved a backup, turn Health Records off in Settings, turn it on again and restore the backup.',
         ),
       );
 
@@ -525,19 +554,12 @@ class _VaultScreenState extends State<VaultScreen> {
               children: [
                 if (who == null) ...[
                 HuxListRow(
-                  icon: Icons.accessibility_new_rounded,
-                  color: vaultColor,
-                  title: 'Body Map',
-                  subtitle: 'Your records and pain, by body part',
-                  onTap: _openBodyMap,
-                ),
-                HuxListRow(
                   icon: Icons.trending_up_rounded,
                   color: vaultColor,
                   title: 'Recovery check-ins',
-                  subtitle: 'Joint bend, neck turn, nose line — week by week',
+                  subtitle: 'Measured check-ins, body map and pain — week by week',
                   onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => RecoveryScreen(vault: widget.vault, now: widget.now),
+                    builder: (_) => RecoveryScreen(vault: widget.vault, journeys: widget.journeys, now: widget.now),
                   )),
                 ),
                 ],
@@ -564,7 +586,20 @@ class _VaultScreenState extends State<VaultScreen> {
                   color: vaultColor,
                   title: 'Doctor summary',
                   subtitle: 'Medicines, results and reports as a PDF',
-                  onTap: () => showDoctorSummarySheet(context, widget.vault, now: widget.now, personId: _person, name: who?.name),
+                  onTap: () => showDoctorSummarySheet(context, widget.vault,
+                      now: widget.now, personId: _person, name: who?.name, store: widget.store),
+                ),
+                HuxListRow(
+                  icon: Icons.cloud_upload_rounded,
+                  color: vaultColor,
+                  title: 'Backup',
+                  subtitle: 'Keep a locked copy in case this phone is lost',
+                  onTap: () async {
+                    final restored = await Navigator.of(context).push<bool>(MaterialPageRoute(
+                      builder: (_) => VaultBackupScreen(vault: widget.vault, now: widget.now),
+                    ));
+                    if (restored == true) await _reload();
+                  },
                 ),
               ],
             ),
@@ -609,7 +644,11 @@ class _VaultScreenState extends State<VaultScreen> {
             HuxCard(
               padding: const EdgeInsets.symmetric(horizontal: HuxSpacing.lg, vertical: 4),
               child: Column(
-                children: [for (final s in labs.take(8)) _LabRow(series: s, onTap: () => showLabTrend(context, s))],
+                children: [for (final s in labs.take(8)) _LabRow(
+                      series: s,
+                      // Watch data is the user's own, never a family member's.
+                      onTap: () => showLabTrend(context, s, store: _person == null ? widget.store : null),
+                    )],
               ),
             ),
           ],
@@ -695,7 +734,7 @@ class _LockedView extends StatelessWidget {
             children: [
               const Icon(Icons.lock_rounded, size: 48, color: vaultColor),
               const SizedBox(height: 12),
-              const Text('Health Vault is locked', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              const Text('Health Records is locked', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
               const SizedBox(height: 16),
               FilledButton(onPressed: onUnlock, child: const Text('Unlock')),
             ],
@@ -734,7 +773,7 @@ class _VaultSettingsSheet extends StatelessWidget {
             ),
             ListTile(
               leading: const Icon(Icons.delete_forever_rounded, color: HuxColors.rundown),
-              title: const Text('Turn off and delete the Vault', style: TextStyle(color: HuxColors.rundown)),
+              title: const Text('Turn off and delete Health Records', style: TextStyle(color: HuxColors.rundown)),
               onTap: () => Navigator.pop(context, 'off'),
             ),
           ],

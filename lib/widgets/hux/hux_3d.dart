@@ -81,6 +81,8 @@ Hux3D hux3dFor(FeatureId id) => switch (id) {
       FeatureId.medicineReminders => Hux3D.pill,
       FeatureId.cycleTracker => Hux3D.drop,
       FeatureId.homeWorkouts => Hux3D.dumbbell,
+      FeatureId.healthRecords => Hux3D.clipboard,
+      FeatureId.faceCheck => Hux3D.person,
     };
 
 class Hux3DObject extends StatefulWidget {

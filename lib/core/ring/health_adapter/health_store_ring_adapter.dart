@@ -21,6 +21,7 @@ import 'package:health/health.dart' as hk;
 import '../ring_adapter.dart';
 import '../ring_models.dart';
 import '../health_sources.dart';
+import 'health_kit_changes.dart';
 import 'health_mappers.dart';
 
 class HealthStoreRingAdapter implements RingAdapter {
@@ -65,7 +66,7 @@ class HealthStoreRingAdapter implements RingAdapter {
 
   /// iPhone only: what changed in Apple Health sleep since the last
   /// sync (see health_kit_changes.dart). Optional.
-  final Future<({DateTime? earliest, bool deleted})?> Function()? iosSleepChanges;
+  final Future<SleepChanges?> Function()? iosSleepChanges;
 
   HealthStoreRingAdapter({
     hk.Health? health,
@@ -113,7 +114,7 @@ class HealthStoreRingAdapter implements RingAdapter {
   /// Reads what changed in sleep since the last token: the earliest
   /// changed night and whether anything was deleted. Null = unknown
   /// (iOS, no token yet, expired, or an error): read as usual.
-  Future<({DateTime? earliest, bool deleted})?> _sleepChanges() async {
+  Future<SleepChanges?> _sleepChanges() async {
     if (Platform.isIOS) {
       try {
         return await iosSleepChanges?.call();
@@ -128,19 +129,19 @@ class HealthStoreRingAdapter implements RingAdapter {
       if (saved == null || saved.isEmpty) return null;
       var token = saved;
       DateTime? earliest;
-      var deleted = false;
+      final deletedIds = <String>{};
       for (var page = 0; page < 20; page++) {
         final r = await _health.getChanges(changesToken: token);
         if (r == null || r.changesTokenExpired) return null;
         for (final p in r.upsertedDataPoints) {
           if (earliest == null || p.dateFrom.isBefore(earliest)) earliest = p.dateFrom;
         }
-        if (r.deletedRecordIds.isNotEmpty) deleted = true;
+        deletedIds.addAll(r.deletedRecordIds);
         token = r.nextChangesToken;
         if (!r.hasMore) break;
       }
       await writeChangesToken?.call(token);
-      return (earliest: earliest, deleted: deleted);
+      return (earliest: earliest, deleted: deletedIds.isNotEmpty, deletedIds: deletedIds);
     } catch (_) {
       return null;
     }
@@ -375,6 +376,7 @@ class HealthStoreRingAdapter implements RingAdapter {
       snapshots: snapshots,
       sleepSessions: [for (final mapped in mappedSessions) mapped.session],
       syncedUpTo: now,
+      deletedSleepIds: changes?.deletedIds ?? const {},
     );
   }
 

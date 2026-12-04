@@ -51,7 +51,7 @@ void main() {
     await tester.pump();
 
     FilledButton save() => tester.widget<FilledButton>(
-        find.ancestor(of: find.text('Save to Vault'), matching: find.byWidgetPredicate((w) => w is FilledButton)));
+        find.ancestor(of: find.text('Save to records'), matching: find.byWidgetPredicate((w) => w is FilledButton)));
     expect(save().onPressed, isNull);
     expect(find.textContaining('Check the 1 line'), findsOneWidget);
 

@@ -52,8 +52,10 @@ class PrivacyNotice {
   // v10: Health Vault (scanned records, encrypted on this phone).
   // v11: Vault Body Map pain, Mirror fit and recovery check-ins (camera, on this phone).
   // v12: optional Health Vault lines for the coach; follow-up reminders; family members' records.
+  // v13 (also): optional Oura account connection.
   // v13: swelling check-ins — tape-measure sizes, optional swelling photos, Face ID depth-camera face scan (numbers only).
-  static const noticeVersion = '2026-12-v13';
+  // v14: Health Vault renamed Health Records; optional password-locked backup file; Face check (mm numbers only).
+  static const noticeVersion = '2026-12-v14';
 
   static const uses = <DataUse>[
     DataUse(
@@ -65,6 +67,13 @@ class PrivacyNotice {
       what: 'Health readings you allow: steps, walking distance, heart rate, HRV, sleep, SpO₂, calories, breathing rate (and which app sent each)',
       why: 'To show your charge, sleep, trends, streaks and plans',
       where: 'Read from Apple Health / Health Connect and kept on this phone only',
+    ),
+    DataUse(
+      what: 'Oura sleep summaries (HRV, heart rate, breathing rate, sleep times) — only if you connect your Oura account',
+      why: 'Oura keeps HRV out of Apple Health; this lets your charge use it',
+      where: 'Read by this phone directly from Oura and kept on this phone only. Your Oura sign-in is stored on this '
+          'phone; HUX\'s server only exchanges the sign-in code with Oura and keeps nothing',
+      optional: true,
     ),
     DataUse(
       what: 'Your answers, journal, meals, water glasses, plans and settings',
@@ -84,19 +93,20 @@ class PrivacyNotice {
       optional: true,
     ),
     DataUse(
-      what: 'Health documents you scan into the Health Vault (prescriptions, lab and scan reports), '
+      what: 'Health documents you scan into Health Records (prescriptions, lab and scan reports), '
           'the medicines and results you confirm, their page images, pain ratings, recovery check-in results (joint bend, '
           'neck turn, face measures, swelling sizes you measure with a tape, and swelling photos you choose to take) and Mirror fit numbers — only if you turn on '
-          'Health Vault. Live camera frames for the Mirror and check-ins are processed on the phone and never recorded. '
+          'Health Records. Live camera frames for the Mirror and check-ins are processed on the phone and never recorded. '
           'The face swelling scan (iPhone with Face ID) uses the depth camera\'s face model on the phone and keeps only '
-          'three numbers in millimetres; the face shape itself is never stored or sent. If you add a family member (with their '
+          'three numbers in millimetres; Face check (weekly face scan) keeps three different millimetre numbers the same way. The face shape itself is never stored or sent. If you add a family member (with their '
           'agreement), their records are kept the same way',
       why: 'To keep your records, remind you about medicines and show lab trends',
-      where: 'On this phone only, encrypted, and not backed up. Turning the Vault off deletes it all',
+      where: 'On this phone only, encrypted, and kept out of phone backups. You can save a password-locked backup file '
+          'yourself; HUX never sees the password. Turning Health Records off deletes it all',
       optional: true,
     ),
     DataUse(
-      what: 'The text of a scanned document, with names, phone numbers and ID numbers removed — only if you turn on AI help in the Vault',
+      what: 'The text of a scanned document, with names, phone numbers and ID numbers removed — only if you turn on AI help in Health Records',
       why: 'To fill in lines HUX could not read',
       where: 'HUX server, then Groq Inc. (AI provider, USA). Text only, never images; '
           'neither stores it (Groq zero data retention)',
@@ -104,7 +114,7 @@ class PrivacyNotice {
     ),
     DataUse(
       what: 'A short summary of your numbers, any coach notes you add, your coach messages, and — only if you allow it '
-          'in the Health Vault — a few lines from it (medicines you take, results outside range, injured parts, pain)',
+          'in Health Records — a few lines from it (medicines you take, results outside range, injured parts, pain)',
       why: 'To answer you in the HUX coach',
       where: 'HUX server, then Groq Inc. (AI provider, USA) to write the reply. Neither stores it '
           '(Groq zero data retention) — your chat stays on this phone',

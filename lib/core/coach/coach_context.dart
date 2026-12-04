@@ -174,7 +174,7 @@ class CoachContext {
       if (waterGlasses != null) 'Water today: $waterGlasses glasses',
       if (sleepDebtMin != null) 'Sleep debt this week: ${hm(sleepDebtMin!)}',
       for (final n in notes) 'You told the coach: $n',
-      for (final h in health) 'From your Health Vault: $h',
+      for (final h in health) 'From your Health Records: $h',
       'Time: ${localTime ?? partOfDay}${weekday != null ? ', $weekday' : ''}',
     ];
   }

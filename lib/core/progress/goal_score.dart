@@ -191,7 +191,7 @@ class WeekScoreCalculator {
       out.add(ScoreDay(d, v, v >= 0.6 ? 'fresh' : v >= 0.4 ? 'usual' : 'low'));
     }
     if (vals.length < 3) {
-      return PartScore(ScorePart.energy, null, out, const ['Needs 3 nights of ring data and a week of history.']);
+      return PartScore(ScorePart.energy, null, out, const ['Needs 3 nights of heart data from your watch or ring.']);
     }
     final avg = vals.reduce((a, b) => a + b) / vals.length;
     return PartScore(ScorePart.energy, (100 * avg).round(), out, [

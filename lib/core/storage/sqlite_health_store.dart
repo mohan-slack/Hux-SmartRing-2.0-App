@@ -40,7 +40,7 @@ class SqliteHealthStore implements HealthStore {
   /// json TEXT)`, so a lifestyle mode is just a row under its own
   /// [LifestyleModeId] key, disjoint from the [ModeId] keys event modes
   /// use. No new column, no new table, no version bump.
-  static const _schemaVersion = 4;
+  static const _schemaVersion = 5;
 
   /// Event-mode keys in the shared `mode_state` table — used to scope
   /// [saveModeState]/[loadModeState]/[clearModeState] so they only ever
@@ -92,7 +92,8 @@ class SqliteHealthStore implements HealthStore {
         min_spo2 INTEGER,
         avg_temp REAL,
         avg_resp_rate REAL,
-        hrv_source TEXT
+        hrv_source TEXT,
+        source_ids TEXT
       )
     ''');
     await db.execute('''
@@ -145,6 +146,10 @@ class SqliteHealthStore implements HealthStore {
     if (oldVersion < 4) {
       // v3->v4: which app the night's HRV came from (NULL for old rows).
       await db.execute('ALTER TABLE sleep_sessions ADD COLUMN hrv_source TEXT');
+    }
+    if (oldVersion < 5) {
+      // v4->v5: the source app's sample ids per night (for deletions).
+      await db.execute('ALTER TABLE sleep_sessions ADD COLUMN source_ids TEXT');
     }
   }
 
@@ -270,6 +275,7 @@ class SqliteHealthStore implements HealthStore {
           'avg_temp': session.avgSkinTempCelsius,
           'avg_resp_rate': session.avgRespiratoryRateBrpm,
           'hrv_source': session.hrvSource,
+          'source_ids': session.sourceIds.isEmpty ? null : session.sourceIds.join('\n'),
         });
 
         final batch = txn.batch();
@@ -286,6 +292,22 @@ class SqliteHealthStore implements HealthStore {
       }
     });
     return saved;
+  }
+
+  @override
+  Future<int> deleteSleepBySourceIds(Set<String> ids) async {
+    if (ids.isEmpty) return 0;
+    final rows = await _db.query('sleep_sessions',
+        columns: ['id', 'source_ids'], where: 'source_ids IS NOT NULL');
+    final doomed = [
+      for (final r in rows)
+        if ((r['source_ids'] as String).split('\n').any(ids.contains)) r['id'] as int,
+    ];
+    if (doomed.isEmpty) return 0;
+    // Segments go with them (ON DELETE CASCADE).
+    await _db.delete('sleep_sessions',
+        where: 'id IN (${List.filled(doomed.length, '?').join(',')})', whereArgs: doomed);
+    return doomed.length;
   }
 
   Future<List<SleepSession>> _sessionsFromRows(
@@ -321,6 +343,7 @@ class SqliteHealthStore implements HealthStore {
         avgSkinTempCelsius: (r['avg_temp'] as num?)?.toDouble(),
         avgRespiratoryRateBrpm: (r['avg_resp_rate'] as num?)?.toDouble(),
         hrvSource: r['hrv_source'] as String?,
+        sourceIds: (r['source_ids'] as String?)?.split('\n').where((x) => x.isNotEmpty).toList() ?? const [],
       ));
     }
     return sessions;

@@ -340,7 +340,7 @@ class _VaultReviewScreenState extends State<VaultReviewScreen> {
                     icon: _saving
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                         : const Icon(Icons.lock_rounded),
-                    label: const Text('Save to Vault'),
+                    label: const Text('Save to records'),
                   ),
                 ),
               ],

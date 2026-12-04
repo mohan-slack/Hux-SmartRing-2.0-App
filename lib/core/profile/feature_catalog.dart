@@ -65,6 +65,12 @@ enum FeatureId {
   cycleTracker,
   doctorReport,
   homeWorkouts,
+
+  // Health Records (the encrypted Vault): prescriptions, reports, medicines.
+  healthRecords,
+
+  // Weekly Face ID depth scan, change in millimetres.
+  faceCheck,
 }
 
 class FeatureInfo {
@@ -236,9 +242,9 @@ const _all = <FeatureInfo>[
   FeatureInfo(
     id: FeatureId.medicineReminders,
     title: 'Medicine reminders',
-    blurb: 'Simple daily reminders, large text.',
+    blurb: 'Add a prescription and get dose reminders that never show the medicine name.',
     category: FeatureCategory.family,
-    status: FeatureStatus.comingSoon,
+    status: FeatureStatus.available,
     sensitive: true,
   ),
   FeatureInfo(
@@ -252,9 +258,9 @@ const _all = <FeatureInfo>[
   FeatureInfo(
     id: FeatureId.doctorReport,
     title: 'Doctor report',
-    blurb: '30 days of data as a PDF to share with your doctor.',
+    blurb: 'Your medicines, results and reports as one PDF to show your doctor.',
     category: FeatureCategory.recovery,
-    status: FeatureStatus.comingSoon,
+    status: FeatureStatus.available,
     sensitive: true,
   ),
   FeatureInfo(
@@ -263,6 +269,22 @@ const _all = <FeatureInfo>[
     blurb: 'Yoga, Surya Namaskar and 1BHK-friendly workouts.',
     category: FeatureCategory.activity,
     status: FeatureStatus.comingSoon,
+  ),
+  FeatureInfo(
+    id: FeatureId.healthRecords,
+    title: 'Health records',
+    blurb: 'Prescriptions, lab and scan reports for you and family, kept private on this phone.',
+    category: FeatureCategory.recovery,
+    status: FeatureStatus.available,
+    sensitive: true,
+  ),
+  FeatureInfo(
+    id: FeatureId.faceCheck,
+    title: 'Face check',
+    blurb: 'A 3-second weekly scan that shows your face getting slimmer, in millimetres (iPhone with Face ID).',
+    category: FeatureCategory.activity,
+    status: FeatureStatus.available,
+    sensitive: true,
   ),
 ];
 

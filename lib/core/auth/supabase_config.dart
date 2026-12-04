@@ -62,6 +62,15 @@ class SupabaseConfig {
   /// separate web flow this app doesn't set up, and fails).
   static bool get appleSignInEnabled => Platform.isIOS;
 
+  /// Oura API app (developer.ouraring.com). The client ID is public; the
+  /// secret lives only in the `oura-auth` function. Empty = no Oura option.
+  static const ouraClientId = String.fromEnvironment('OURA_CLIENT_ID');
+
+  /// Must match OURA_REDIRECT_URI on the server and the Oura app settings.
+  static String get ouraRedirectUri => '$url/functions/v1/oura-auth';
+
+  static bool get ouraEnabled => ouraClientId.isNotEmpty && url.isNotEmpty;
+
   /// Optional Open-Meteo commercial key (free tier is non-commercial).
   static const openMeteoApiKey = String.fromEnvironment('OPEN_METEO_API_KEY');
 }
