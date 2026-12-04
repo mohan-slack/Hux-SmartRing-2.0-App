@@ -98,7 +98,7 @@ class PrivacyNotice {
           'neck turn, face measures, swelling sizes you measure with a tape, and swelling photos you choose to take) and Mirror fit numbers — only if you turn on '
           'Health Records. Live camera frames for the Mirror and check-ins are processed on the phone and never recorded. '
           'The face swelling scan (iPhone with Face ID) uses the depth camera\'s face model on the phone and keeps only '
-          'three numbers in millimetres; Face check (weekly face scan) keeps three different millimetre numbers the same way. The face shape itself is never stored or sent. If you add a family member (with their '
+          'three numbers in millimetres; Face check (weekly face scan) keeps a few millimetre numbers the same way (widths, and how full each area of the face is). The face shape itself is never stored or sent. If you add a family member (with their '
           'agreement), their records are kept the same way',
       why: 'To keep your records, remind you about medicines and show lab trends',
       where: 'On this phone only, encrypted, and kept out of phone backups. You can save a password-locked backup file '

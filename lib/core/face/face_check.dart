@@ -24,12 +24,40 @@ import 'dart:math' as math;
 
 import '../vault/face3d.dart';
 
+/// Face areas for the colour map: one depth number each (mm, forward of
+/// the forehead). Boxes are in ARKit's face frame (metres, x + = the
+/// person's left). Only these numbers are kept, never the face shape.
+enum FaceZone {
+  leftTemple('Left temple', 0.045, 0.065, 0.020, 0.045),
+  rightTemple('Right temple', -0.065, -0.045, 0.020, 0.045),
+  leftUpperCheek('Left upper cheek', 0.030, 0.058, -0.025, -0.005),
+  rightUpperCheek('Right upper cheek', -0.058, -0.030, -0.025, -0.005),
+  leftLowerCheek('Left lower cheek', 0.030, 0.058, -0.045, -0.025),
+  rightLowerCheek('Right lower cheek', -0.058, -0.030, -0.045, -0.025),
+  leftJaw('Left jaw', 0.035, 0.065, -0.085, -0.060),
+  rightJaw('Right jaw', -0.065, -0.035, -0.085, -0.060),
+  chin('Chin', -0.015, 0.015, -0.100, -0.075);
+
+  final String label;
+  final double x0, x1, y0, y1;
+  const FaceZone(this.label, this.x0, this.x1, this.y0, this.y1);
+}
+
 class FaceMetrics {
   final double cheekWidthMm;
   final double jawWidthMm;
   final double fullnessMm;
 
-  const FaceMetrics({required this.cheekWidthMm, required this.jawWidthMm, required this.fullnessMm});
+  /// Per-area depth for the colour map (missing areas left out; empty for
+  /// scans saved before the map existed).
+  final Map<FaceZone, double> zones;
+
+  const FaceMetrics({
+    required this.cheekWidthMm,
+    required this.jawWidthMm,
+    required this.fullnessMm,
+    this.zones = const {},
+  });
 
   /// Null when the mesh isn't a usable face (too few points in a band).
   static FaceMetrics? of(FaceScan3D scan) {
@@ -38,7 +66,15 @@ class FaceMetrics {
     final jaw = _width(scan, y0: -0.085, y1: -0.060);
     final l = scan.cheek(left: true), r = scan.cheek(left: false);
     if (cheek == null || jaw == null || l == null || r == null) return null;
-    return FaceMetrics(cheekWidthMm: cheek, jawWidthMm: jaw, fullnessMm: (l + r) / 2);
+    return FaceMetrics(
+      cheekWidthMm: cheek,
+      jawWidthMm: jaw,
+      fullnessMm: (l + r) / 2,
+      zones: {
+        for (final z in FaceZone.values)
+          if (scan.depthAt(x0: z.x0, x1: z.x1, y0: z.y0, y1: z.y1) case final d?) z: d,
+      },
+    );
   }
 
   /// Widest x span (mm) of the points between heights [y0] and [y1].
@@ -59,6 +95,11 @@ class FaceMetrics {
         cheekWidthMm: (a.cheekWidthMm + b.cheekWidthMm) / 2,
         jawWidthMm: (a.jawWidthMm + b.jawWidthMm) / 2,
         fullnessMm: (a.fullnessMm + b.fullnessMm) / 2,
+        zones: {
+          for (final z in FaceZone.values)
+            if (a.zones[z] case final x?)
+              if (b.zones[z] case final y?) z: (x + y) / 2,
+        },
       );
 
   /// Largest difference between two measurements of the same face, mm.
@@ -68,12 +109,27 @@ class FaceMetrics {
         (a.fullnessMm - b.fullnessMm).abs(),
       ].reduce(math.max);
 
-  Map<String, Object?> toJson() => {'cw': _r(cheekWidthMm), 'jw': _r(jawWidthMm), 'fu': _r(fullnessMm)};
+  Map<String, Object?> toJson() => {
+        'cw': _r(cheekWidthMm),
+        'jw': _r(jawWidthMm),
+        'fu': _r(fullnessMm),
+        if (zones.isNotEmpty) 'z': {for (final e in zones.entries) e.key.name: _r(e.value)},
+      };
 
   static FaceMetrics? fromJson(Map<String, Object?> j) {
     final cw = j['cw'], jw = j['jw'], fu = j['fu'];
     if (cw is! num || jw is! num || fu is! num) return null;
-    return FaceMetrics(cheekWidthMm: cw.toDouble(), jawWidthMm: jw.toDouble(), fullnessMm: fu.toDouble());
+    final z = j['z'];
+    return FaceMetrics(
+      cheekWidthMm: cw.toDouble(),
+      jawWidthMm: jw.toDouble(),
+      fullnessMm: fu.toDouble(),
+      zones: {
+        if (z is Map)
+          for (final f in FaceZone.values)
+            if (z[f.name] case final num v) f: v.toDouble(),
+      },
+    );
   }
 
   static double _r(double v) => (v * 100).round() / 100;
@@ -158,6 +214,14 @@ class FaceCheckSeries {
         FaceChange('Jaw width', to.metrics.jawWidthMm - from.metrics.jawWidthMm),
         FaceChange('Cheek fullness', to.metrics.fullnessMm - from.metrics.fullnessMm),
       ];
+
+  /// Per-area change for the colour map, mm (negative = slimmer). Only
+  /// areas both scans measured.
+  static Map<FaceZone, double> zoneChanges(FaceCheck from, FaceCheck to) => {
+        for (final z in FaceZone.values)
+          if (from.metrics.zones[z] case final a?)
+            if (to.metrics.zones[z] case final b?) z: b - a,
+      };
 
   /// Average of the three changes, mm (negative = slimmer).
   static double overall(FaceCheck from, FaceCheck to) {

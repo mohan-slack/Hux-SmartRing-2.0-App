@@ -90,6 +90,23 @@ void main() {
     expect(back.at, t0);
   });
 
+  test('colour map: per-area depth, change since week 1, kept in json', () {
+    final week1 = scan(t0);
+    final later = scan(t0.add(const Duration(days: 14)), cheekZ: -0.0225);
+    expect(week1.metrics.zones.keys, containsAll([FaceZone.leftUpperCheek, FaceZone.rightLowerCheek]));
+    expect(week1.metrics.zones.containsKey(FaceZone.leftTemple), isFalse, reason: 'no points there in this mesh');
+    final ch = FaceCheckSeries.zoneChanges(week1, later);
+    expect(ch[FaceZone.leftLowerCheek], closeTo(-2.5, 0.01));
+    final back = FaceCheck.fromJson(later.toJson())!;
+    expect(back.metrics.zones[FaceZone.leftLowerCheek], closeTo(later.metrics.zones[FaceZone.leftLowerCheek]!, 0.01));
+  });
+
+  test('scans saved before the map have no areas and still load', () {
+    final old = FaceCheck.fromJson({'at': t0.toUtc().toIso8601String(), 'm': {'cw': 140, 'jw': 110, 'fu': -20}, 'rp': 0.4})!;
+    expect(old.metrics.zones, isEmpty);
+    expect(FaceCheckSeries.zoneChanges(old, scan(t0)), isEmpty);
+  });
+
   test('saved encrypted in Health Records, included in backups, removable', () async {
     final store = await SqliteHealthStore.open(inMemoryDatabasePath, factory: databaseFactoryFfi);
     await store.deleteAllData();

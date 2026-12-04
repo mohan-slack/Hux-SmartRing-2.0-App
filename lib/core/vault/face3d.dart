@@ -36,6 +36,15 @@ class FaceScan3D {
   /// Forehead depth: the reference plane (stable, rarely swollen).
   double? get _forehead => _mean(2, x0: -0.03, x1: 0.03, y0: 0.045, y1: 0.075);
 
+  /// How far the points in a box stand forward of the forehead, mm
+  /// (less negative = fuller). Null when the box has too few points.
+  double? depthAt({required double x0, required double x1, required double y0, required double y1}) {
+    final f = _forehead;
+    final z = _mean(2, x0: x0, x1: x1, y0: y0, y1: y1);
+    if (f == null || z == null) return null;
+    return (z - f) * 1000;
+  }
+
   /// Cheek fullness in mm for the person's [left] or right cheek.
   double? cheek({required bool left}) {
     final f = _forehead;

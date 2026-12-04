@@ -12,6 +12,7 @@ import '../../theme/hux_page.dart';
 import '../../theme/hux_tokens.dart';
 import '../vault/swelling_screens.dart' show Face3D;
 import '../vault/vault_widgets.dart';
+import 'face_zone_map.dart';
 
 class FaceCheckScreen extends StatefulWidget {
   final VaultService vault;
@@ -195,8 +196,9 @@ class _FaceCheckScreenState extends State<FaceCheckScreen> {
           const SizedBox(height: HuxSpacing.md),
           HuxCard(
             child: Text(
-              'How it works: the depth camera fits a face model, HUX keeps three numbers in millimetres '
-              '(cheek width, jaw width, cheek fullness) and throws the face shape away. Nothing is sent. '
+              'How it works: the depth camera fits a face model, HUX keeps a few numbers in millimetres '
+              '(cheek and jaw width, and how full each area of the face is) and throws the face shape away. '
+              'Nothing is sent. '
               'The numbers are kept encrypted in Health Records on this phone, so this also turns on '
               'Health Records. This is a wellness measure, not a medical test, and not a beauty score.',
               style: TextStyle(color: HuxColors.mutedText, height: 1.4),
@@ -245,6 +247,12 @@ class _FaceCheckScreenState extends State<FaceCheckScreen> {
                         ],
                       ),
                     ),
+                if (_series.first case final week1?)
+                  if (FaceCheckSeries.zoneChanges(week1, r) case final zones when zones.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Center(child: FaceZoneMap(changes: zones)),
+                    const SizedBox(height: 8),
+                  ],
                 const SizedBox(height: 6),
                 Text(FaceCheckSeries.qualityLine(r), style: text.bodySmall?.copyWith(color: HuxColors.mutedText)),
                 if (FaceCheckSeries.puffinessNote(r) case final note?) ...[
@@ -268,6 +276,11 @@ class _FaceCheckScreenState extends State<FaceCheckScreen> {
         ),
         if (r != null && r.quality != FaceQuality.retake)
           TextButton(onPressed: _busy ? null : _scan, child: const Text('Scan again')),
+        if (r == null && _series.checks.length >= 2)
+          if (FaceCheckSeries.zoneChanges(_series.first!, _series.latest!) case final zones when zones.isNotEmpty) ...[
+            const SizedBox(height: HuxSpacing.lg),
+            Center(child: FaceZoneMap(changes: zones)),
+          ],
         if (_series.checks.isNotEmpty) ...[
           const SizedBox(height: HuxSpacing.lg),
           Text('Your scans', style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
@@ -289,7 +302,7 @@ class _FaceCheckScreenState extends State<FaceCheckScreen> {
         const SizedBox(height: 12),
         Text(
           "Measured by the phone's face model: best for comparing week to week on the same phone. "
-          'A change under 1 mm is within measuring noise. Only three numbers are kept, encrypted; '
+          'A change under 1 mm is within measuring noise. Only a few numbers are kept, encrypted; '
           'nothing is recorded or sent.',
           style: text.bodySmall?.copyWith(color: HuxColors.mutedText),
         ),

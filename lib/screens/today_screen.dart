@@ -984,6 +984,7 @@ class _ReadoutBody extends StatelessWidget {
           AgendaKind.walk => Hux3D.shoe,
           AgendaKind.plan => Hux3D.pin,
           AgendaKind.journal => Hux3D.book,
+          AgendaKind.medicine => Hux3D.pill,
         },
         color: color,
         title: e.title,
@@ -1012,6 +1013,7 @@ class _ReadoutBody extends StatelessWidget {
         AgendaKind.walk => (Icons.directions_walk_rounded, HuxColors.ringFood),
         AgendaKind.plan => (Icons.directions_run_rounded, HuxColors.ringSteps),
         AgendaKind.journal => (Icons.edit_note_rounded, HuxColors.ringHabit),
+        AgendaKind.medicine => (Icons.medication_rounded, HuxColors.accentIndigo),
       };
 
   static String _short(AgendaKind k) => switch (k) {
@@ -1019,6 +1021,7 @@ class _ReadoutBody extends StatelessWidget {
         AgendaKind.walk => 'Walk',
         AgendaKind.plan => 'Plan',
         AgendaKind.journal => 'Journal',
+        AgendaKind.medicine => 'Medicine',
       };
 
   List<HuxDayEvent> _dayEvents(DayPlan? plan, int nowMin) {

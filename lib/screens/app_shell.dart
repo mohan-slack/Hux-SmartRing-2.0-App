@@ -79,6 +79,8 @@ import 'plans/plans_screen.dart';
 import 'sit_nudge_screen.dart';
 import 'walk_nudge_screen.dart';
 import 'vault/vault_screen.dart';
+import 'vault/recovery_screen.dart';
+import 'vault/vault_widgets.dart' show VaultLock;
 import '../core/vault/incoming_files.dart';
 import 'face/face_check_screen.dart';
 import 'modes_screen.dart';
@@ -174,6 +176,7 @@ class _AppShellState extends State<AppShell> {
     journal: _journal,
     journeys: _journeys,
     cycle: _cycle,
+    vault: widget.vaultService,
   );
   late final PrivacyService _privacy = PrivacyService(
     widget.store,
@@ -732,6 +735,20 @@ class _AppShellState extends State<AppShell> {
     if (picked != null && mounted) await _openFeature(picked);
   }
 
+  /// Recovery check-ins from the Progress strip, behind the same lock as
+  /// Health Records.
+  Future<void> _openRecovery() async {
+    final vault = widget.vaultService;
+    if (vault == null) return;
+    final consent = await vault.consent();
+    if (consent != null && consent.lock && await VaultLock.available() && !await VaultLock.unlock()) return;
+    if (!mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => RecoveryScreen(vault: vault, journeys: _journeys),
+    ));
+    _progressRefresh.value++;
+  }
+
   /// Health Records (the encrypted Vault). One way in from the menu, the
   /// + sheet and All features.
   Future<void> _openVault() async {
@@ -1009,6 +1026,12 @@ class _AppShellState extends State<AppShell> {
                         progress: _progress,
                         section: _progressSection,
                         refreshSignal: _progressRefresh,
+                        vault: widget.vaultService,
+                        onOpenRecovery: _openRecovery,
+                        onOpenFaceCheck: () async {
+                          await _openFeature(FeatureId.faceCheck);
+                          _progressRefresh.value++;
+                        },
                       ),
                       ].indexed)
                         // Hidden tabs keep their state but stop animating

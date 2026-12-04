@@ -26,9 +26,12 @@ import '../nudges/nudge_service.dart';
 import '../plans/plan_progress.dart';
 import '../profile/feature_catalog.dart';
 import '../storage/health_store.dart';
+import '../vault/med_schedule.dart';
+import '../vault/vault_models.dart';
+import '../vault/vault_service.dart';
 import '../trends/night_row.dart';
 
-enum AgendaKind { air, walk, plan, journal }
+enum AgendaKind { air, walk, plan, journal, medicine }
 
 class AgendaEntry {
   /// Minutes since local midnight (for ordering and "past" styling).
@@ -129,6 +132,9 @@ class HomeExtrasLoader {
   final JournalService? journal;
   final JourneyService? journeys;
   final CycleService? cycle;
+
+  /// Health Records: today's dose times from confirmed prescriptions.
+  final VaultService? vault;
   final DateTime Function() now;
 
   HomeExtrasLoader({
@@ -140,6 +146,7 @@ class HomeExtrasLoader {
     this.journal,
     this.journeys,
     this.cycle,
+    this.vault,
     DateTime Function()? now,
   }) : now = now ?? DateTime.now;
 
@@ -263,6 +270,31 @@ class HomeExtrasLoader {
       }
     } catch (_) {
       // Optional.
+    }
+
+    // Medicines due today (the user's own), one entry per dose time. Names
+    // stay inside Health Records: Home says "Morning medicines", not which.
+    try {
+      final v = vault;
+      if (v != null && await v.consent() != null) {
+        final data = (await v.load()).of(null);
+        for (final e in MedSchedule.today(data.medicines, at).entries) {
+          final t = MedSchedule.timeFor(e.key, beforeFood: e.value.any((m) => m.food == FoodTiming.before));
+          final done = e.value.every((m) => data.isTaken(m, e.key, at));
+          final n = e.value.length;
+          agenda.add(AgendaEntry(
+            minuteOfDay: t.minutesOfDay,
+            time: _clock(t.minutesOfDay),
+            kind: AgendaKind.medicine,
+            title: done ? '${e.key.label} medicines taken' : '${e.key.label} medicines',
+            detail: done ? null : '$n to take · tap to tick off',
+            done: done,
+            feature: FeatureId.medicineReminders,
+          ));
+        }
+      }
+    } catch (_) {
+      // Optional: a locked-out Vault just shows no medicines.
     }
 
     agenda.sort((a, b) => a.minuteOfDay.compareTo(b.minuteOfDay));
