@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'core/auth/auth_models.dart';
 import 'core/auth/auth_service.dart';
 import 'core/auth/local_data_guard.dart';
+import 'core/calendar/free_busy.dart';
 import 'core/environment/environment_service.dart';
 import 'core/coach/coach_service.dart';
 import 'core/food/meal_analyzer.dart';
@@ -219,6 +220,7 @@ class _AuthGate extends StatelessWidget {
             environmentService: environmentService,
             vaultService: vaultService,
             docStructurer: docStructurer,
+            calendar: const PhoneCalendar(),
             autoSync: true,
           ),
         );

@@ -60,6 +60,96 @@ class LocalNotifier implements Notifier, WakeNotifier, PendingSource {
     iOS: DarwinNotificationDetails(),
   );
 
+  // Medicines get their own channel so muting walk nudges never mutes a
+  // dose, and iPhone "time-sensitive" so Focus / Do Not Disturb let them
+  // through (needs the Time Sensitive capability in Runner.entitlements).
+  static const _medicineDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'hux_medicines',
+      'Medicines',
+      channelDescription: 'Dose times for medicines you added in Health Records',
+      importance: Importance.high,
+      priority: Priority.high,
+      category: AndroidNotificationCategory.reminder,
+      visibility: NotificationVisibility.private,
+      icon: 'ic_stat_hux',
+      color: Color(0xFFF567B5),
+    ),
+    iOS: DarwinNotificationDetails(interruptionLevel: InterruptionLevel.timeSensitive),
+  );
+
+  static const _healthDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'hux_health',
+      'Health reminders',
+      channelDescription: 'Follow-up visits, medicine expiry and weekly check-ins',
+      importance: Importance.high,
+      priority: Priority.high,
+      category: AndroidNotificationCategory.reminder,
+      visibility: NotificationVisibility.private,
+      icon: 'ic_stat_hux',
+      color: Color(0xFFF567B5),
+    ),
+    iOS: DarwinNotificationDetails(interruptionLevel: InterruptionLevel.timeSensitive),
+  );
+
+  /// Follow-ups, medicine expiry and the weekly Face check: important, but
+  /// not a dose.
+  static bool isHealthReminder(int id) =>
+      (id >= NudgeIds.followUpBase && id < NudgeIds.followUpBase + 5) ||
+      (id >= NudgeIds.cabinetBase && id < NudgeIds.cabinetBase + 5) ||
+      id == NudgeIds.faceCheck;
+
+  /// Which Android channel a reminder id goes to (tested).
+  static String channelIdFor(int id) => _medicineLike(id)
+      ? 'hux_medicines'
+      : isHealthReminder(id)
+          ? 'hux_health'
+          : _channelId;
+
+  /// Reminders that must arrive on the minute when the phone allows it.
+  static bool needsOnTime(int id) => _medicineLike(id) || isHealthReminder(id);
+
+  static bool _medicineLike(int id) => NudgeIds.isMedicine(id) || id == NudgeIds.testReminder;
+
+  static NotificationDetails _detailsFor(int id) => _medicineLike(id)
+      ? _medicineDetails
+      : isHealthReminder(id)
+          ? _healthDetails
+          : _details;
+
+  /// Android 12+: whether "Alarms & reminders" is allowed, so medicine
+  /// reminders arrive on the minute. Always true elsewhere.
+  Future<bool> canDeliverOnTime() async {
+    await init();
+    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    if (android == null) return true;
+    try {
+      return await android.canScheduleExactNotifications() ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Opens Android's "Alarms & reminders" setting for HUX. Returns whether
+  /// it's allowed afterwards. Call only after explaining why.
+  Future<bool> requestOnTime() async {
+    await init();
+    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    if (android == null) return true;
+    try {
+      await android.requestExactAlarmsPermission();
+    } catch (_) {}
+    return canDeliverOnTime();
+  }
+
+  /// Exact for medicines and health reminders when allowed; otherwise the
+  /// phone may deliver a little late (Android batches inexact alarms).
+  Future<AndroidScheduleMode> _modeFor(int id) async =>
+      needsOnTime(id) && await canDeliverOnTime()
+          ? AndroidScheduleMode.exactAllowWhileIdle
+          : AndroidScheduleMode.inexactAllowWhileIdle;
+
   @override
   Future<void> init() async {
     if (_ready) return;
@@ -86,6 +176,21 @@ class LocalNotifier implements Notifier, WakeNotifier, PendingSource {
     _ready = true;
   }
 
+  /// The phone's time zone changed (travel): point scheduling at the new
+  /// zone. Returns true when it changed, so callers re-set every reminder
+  /// (a daily 8 AM dose should stay 8 AM local time).
+  Future<bool> refreshTimeZone() async {
+    await init();
+    try {
+      final id = (await FlutterTimezone.getLocalTimezone()).identifier;
+      if (id == tz.local.name) return false;
+      tz.setLocalLocation(tz.getLocation(id));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   @override
   Future<bool> requestPermission() async {
     await init();
@@ -105,10 +210,10 @@ class LocalNotifier implements Notifier, WakeNotifier, PendingSource {
     await _plugin.zonedSchedule(
       id: nudge.id,
       scheduledDate: next,
-      notificationDetails: _details,
-      // Inexact on purpose: a walk nudge doesn't need to-the-second timing,
-      // and exact alarms need a special permission on Android 14+.
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      notificationDetails: _detailsFor(nudge.id),
+      // Walk nudges stay inexact (no special permission needed); medicines
+      // are exact when "Alarms & reminders" is allowed.
+      androidScheduleMode: await _modeFor(nudge.id),
       title: nudge.title,
       body: nudge.body,
       matchDateTimeComponents: DateTimeComponents.time,
@@ -208,8 +313,8 @@ class LocalNotifier implements Notifier, WakeNotifier, PendingSource {
     await _plugin.zonedSchedule(
       id: id,
       scheduledDate: when,
-      notificationDetails: _details,
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      notificationDetails: _detailsFor(id),
+      androidScheduleMode: await _modeFor(id),
       title: title,
       body: body,
     );

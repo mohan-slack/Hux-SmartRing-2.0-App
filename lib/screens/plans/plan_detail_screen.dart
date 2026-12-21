@@ -3,6 +3,10 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/media/exercise_clips.dart';
+import '../../core/run/gps_source.dart';
+import '../../core/run/run_tracker.dart';
+import '../../core/plans/plan_library.dart';
 import '../../core/plans/plan_models.dart';
 import '../../core/plans/plan_progress.dart';
 import '../../core/plans/speaker.dart';
@@ -10,6 +14,7 @@ import '../../core/plans/voice_cues.dart';
 import '../../theme/hux_page.dart';
 import '../../theme/hux_tokens.dart';
 import '../../theme/hux_ui.dart';
+import '../gym/runners_stretch.dart';
 import 'plan_visuals.dart';
 import 'session_player_screen.dart';
 
@@ -19,12 +24,16 @@ class PlanDetailScreen extends StatefulWidget {
   final CueLanguage language;
   final Speaker Function() speakerFactory;
 
+  /// 3D clips for the after-run stretch; null shows none.
+  final ClipChoice? clips;
+
   const PlanDetailScreen({
     super.key,
     required this.plan,
     required this.progress,
     required this.language,
     required this.speakerFactory,
+    this.clips,
   });
 
   @override
@@ -91,9 +100,15 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> {
         session: widget.plan.sessions[index],
         language: widget.language,
         speaker: widget.speakerFactory(),
+        // Running plans: GPS distance and pace while the screen is open.
+        gps: runPlanIds.contains(widget.plan.id) ? const PhoneGps() : null,
+        runLog: runPlanIds.contains(widget.plan.id) ? RunLog(widget.progress.store) : null,
       ),
     ));
-    if (finished == true) await widget.progress.markDone(widget.plan.id, index);
+    if (finished == true) {
+      await widget.progress.markDone(widget.plan.id, index);
+      if (mounted) await offerRunnersStretch(context, planId: widget.plan.id, store: widget.progress.store, clips: widget.clips);
+    }
     await _load();
   }
 

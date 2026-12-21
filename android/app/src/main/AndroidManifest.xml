@@ -10,6 +10,13 @@
          POST_NOTIFICATIONS is declared by flutter_local_notifications.
          Nudges are scheduled inexactly (no exact alarm needed). -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Today's verdict: busy times only (BEGIN/END), asked when the user
+         turns on "Find a free time in my calendar". Never event titles. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR"/>
+    <!-- Running plans: GPS distance and pace while the run screen is open
+         (no background location). Only totals are kept, never the route. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <!-- Gentle wake alarm ONLY: on-the-minute delivery at the wake time
          the user sets. Asked when they turn the alarm on; if refused the
          alarm still works, a few minutes late. Walk nudges stay inexact. -->
@@ -116,6 +123,13 @@
         </activity-alias>
         <!-- flutter_local_notifications: show scheduled notifications,
              and reschedule them after reboot / app update. -->
+        <!-- HUX home-screen widget: Charge and today's session. -->
+        <receiver android:name=".HuxWidgetProvider" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/hux_widget_info" />
+        </receiver>
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
             <intent-filter>

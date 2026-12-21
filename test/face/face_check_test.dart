@@ -113,7 +113,9 @@ void main() {
     final v = VaultService(store, AesGcmVaultCipher.withKey(List<int>.filled(32, 9)), MemoryVaultFiles(), now: () => t0);
     await v.addFaceCheck(scan(t0));
     expect((await v.load()).faceChecks, hasLength(1));
-    expect((await store.readSetting(VaultService.blobKey))!.contains('cw'), isFalse, reason: 'encrypted');
+    // The JSON key with its quotes: base64 ciphertext never contains '"',
+    // while a bare 'cw' can appear in it by chance (that made this flaky).
+    expect((await store.readSetting(VaultService.blobKey))!.contains('"cw"'), isFalse, reason: 'encrypted');
 
     final bytes = await v.makeBackup('backup pass', iterations: 2000);
     final other = VaultService(store, AesGcmVaultCipher.withKey(List<int>.filled(32, 10)), MemoryVaultFiles(), now: () => t0);

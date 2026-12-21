@@ -14,13 +14,19 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'theme/hux_theme_controller.dart';
+import 'core/demo/demo_seed.dart';
 import 'core/auth/supabase_auth_service.dart';
 import 'core/auth/supabase_config.dart';
 import 'core/food/meal_analyzer.dart';
 import 'core/environment/environment_service.dart';
+import 'core/nudges/system_alarm.dart';
 import 'core/nudges/notification_budget.dart';
 import 'core/oura/oura_auth.dart';
 import 'core/oura/oura_sync.dart';
+import 'core/whoop/whoop_auth.dart';
+import 'core/whoop/whoop_sync.dart';
+import 'core/ultrahuman/ultrahuman_auth.dart';
+import 'core/ultrahuman/ultrahuman_sync.dart';
 import 'core/ring/health_adapter/health_kit_changes.dart';
 import 'core/nudges/notifier.dart';
 import 'core/nudges/nudge_service.dart';
@@ -124,13 +130,19 @@ Future<void> main() async {
   // baseline isn't empty on day one (Health Connect allows 30 days back).
   // Set below when Oura is configured; runs after each health sync.
   OuraSync? ouraSync;
+  WhoopSync? whoopSync;
+  UltrahumanSync? ultrahumanSync;
   final syncService = SyncService(
     ring,
     store,
     overlap: const Duration(days: 3),
     firstSyncWindow: const Duration(days: 30),
     alignToDayStart: true,
-    afterSync: () async => ouraSync?.run(),
+    afterSync: () async {
+      await ouraSync?.run();
+      await whoopSync?.run();
+      await ultrahumanSync?.run();
+    },
   );
   final modeService = ModeService(store);
   // Cycle (opt-in): phase-matched baselines + one discreet reminder.
@@ -167,13 +179,40 @@ Future<void> main() async {
     ouraSync = OuraSync(auth: ouraAuth, store: store);
   }
 
+  // WHOOP API (optional): nightly HRV, breathing and skin temperature.
+  // Same design as Oura: tokens on the phone, whoop-auth swaps codes.
+  if (SupabaseConfig.whoopEnabled) {
+    final whoopAuth = WhoopAuth(
+      clientId: SupabaseConfig.whoopClientId,
+      redirectUri: SupabaseConfig.whoopRedirectUri,
+      invoke: invokeFunction,
+      store: SecureWhoopTokenStore(),
+      browser: (url, scheme) => FlutterWebAuth2.authenticate(url: url, callbackUrlScheme: scheme),
+    );
+    WhoopConnection.auth = whoopAuth;
+    whoopSync = WhoopSync(auth: whoopAuth, store: store);
+  }
+
+  // Ultrahuman Partner API (optional): nightly HRV, sleep stages, breathing.
+  if (SupabaseConfig.ultrahumanEnabled) {
+    final uhAuth = UltrahumanAuth(
+      clientId: SupabaseConfig.ultrahumanClientId,
+      redirectUri: SupabaseConfig.ultrahumanRedirectUri,
+      invoke: invokeFunction,
+      store: SecureUltrahumanTokenStore(),
+      browser: (url, scheme) => FlutterWebAuth2.authenticate(url: url, callbackUrlScheme: scheme),
+    );
+    UltrahumanConnection.auth = uhAuth;
+    ultrahumanSync = UltrahumanSync(auth: uhAuth, store: store);
+  }
+
   final mealAnalyzer = RemoteMealAnalyzer(invokeFunction);
   // Quiet hours follow your sleep; see core/nudges/smart_notifier.dart.
   // Medicines first when iOS's 64-reminder limit is near; see notification_budget.dart.
   final budget = BudgetNotifier(LocalNotifier(), store);
   budget.reconcile().catchError((Object _) {});
   final notifier = SmartNotifier(budget, store);
-  final nudgeService = NudgeService(store, notifier);
+  final nudgeService = NudgeService(store, notifier, alarm: AlarmKitAlarm.forPlatform());
   // Health Vault: encrypted records next to the database (not backed up).
   final vaultService = VaultService(
     store,
@@ -181,6 +220,15 @@ Future<void> main() async {
     DirVaultFiles(() async => Directory(p.join(p.dirname(dbPath), 'hux-vault'))),
     notifier: notifier,
   );
+  // Mock mode with HUX_DEMO_SEED=true (.env.mock): made-up records and gym
+  // sessions, once, so every screen has something to show. Never in release.
+  if (!_isRelease && demoSeedEnabled && dataSource == RingDataSource.mock) {
+    try {
+      await DemoSeed.run(store: store, vault: vaultService);
+    } catch (_) {
+      // Demo only.
+    }
+  }
   // Medicine courses end by themselves: re-plan on every start.
   vaultService.syncReminders().catchError((Object _) {});
   // Air & heat (Open-Meteo) through the HUX backend function `air-heat`:

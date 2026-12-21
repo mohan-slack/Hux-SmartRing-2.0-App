@@ -71,6 +71,24 @@ class SupabaseConfig {
 
   static bool get ouraEnabled => ouraClientId.isNotEmpty && url.isNotEmpty;
 
+  /// WHOOP API app (developer.whoop.com). The client ID is public; the
+  /// secret lives only in the `whoop-auth` function. Empty = no WHOOP option.
+  static const whoopClientId = String.fromEnvironment('WHOOP_CLIENT_ID');
+
+  /// Must match WHOOP_REDIRECT_URI on the server and the WHOOP app settings.
+  static String get whoopRedirectUri => '$url/functions/v1/whoop-auth';
+
+  static bool get whoopEnabled => whoopClientId.isNotEmpty && url.isNotEmpty;
+
+  /// Ultrahuman Partner API app (vision.ultrahuman.com/developer). The
+  /// client ID is public; the secret lives only in `ultrahuman-auth`.
+  static const ultrahumanClientId = String.fromEnvironment('ULTRAHUMAN_CLIENT_ID');
+
+  /// Must match ULTRAHUMAN_REDIRECT_URI on the server and the app's settings.
+  static String get ultrahumanRedirectUri => '$url/functions/v1/ultrahuman-auth';
+
+  static bool get ultrahumanEnabled => ultrahumanClientId.isNotEmpty && url.isNotEmpty;
+
   /// Optional Open-Meteo commercial key (free tier is non-commercial).
   static const openMeteoApiKey = String.fromEnvironment('OPEN_METEO_API_KEY');
 }

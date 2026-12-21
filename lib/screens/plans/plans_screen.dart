@@ -1,4 +1,4 @@
-/// Guided plans: recommended for you first, then all six.
+/// Guided plans: recommended for you first, then the rest.
 library;
 
 import 'package:material_ui/material_ui.dart';

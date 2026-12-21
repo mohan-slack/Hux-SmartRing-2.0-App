@@ -6,10 +6,15 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:material_ui/material_ui.dart';
 import '../../theme/hux_fonts.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../../core/run/gps_source.dart';
+import '../../core/run/run_tracker.dart';
+
+import '../../core/plans/plan_library.dart' show mindPlanIds, yogaPlanIds;
 import '../../core/plans/plan_models.dart';
 import '../../core/plans/speaker.dart';
 import '../../core/plans/voice_cues.dart';
@@ -23,12 +28,20 @@ class SessionPlayerScreen extends StatefulWidget {
   final CueLanguage language;
   final Speaker speaker;
 
+  /// Running plans: GPS distance and pace while this screen is open.
+  final GpsSource? gps;
+
+  /// Where a finished run's totals are kept (distance, time, splits).
+  final RunLog? runLog;
+
   const SessionPlayerScreen({
     super.key,
     required this.plan,
     required this.session,
     required this.language,
     required this.speaker,
+    this.gps,
+    this.runLog,
   });
 
   @override
@@ -49,6 +62,48 @@ class _SessionPlayerScreenState extends State<SessionPlayerScreen> {
   int _lastCueSecond = -1;
   Timer? _timer;
 
+  final RunTracker _run = RunTracker();
+  StreamSubscription<GpsPoint>? _gpsSub;
+
+  /// null = no GPS on this session; false = asked and not allowed.
+  bool? _gpsOn;
+
+  Future<void> _startGps() async {
+    final gps = widget.gps;
+    if (gps == null) return;
+    final ok = await gps.ready(ask: true);
+    if (!mounted) return;
+    setState(() => _gpsOn = ok);
+    if (!ok) return;
+    _gpsSub = gps.points().listen((p) {
+      if (!_started || _paused || _finishing) return;
+      _run.add(p, _elapsed);
+    }, onError: (_) {});
+  }
+
+  Future<void> _saveRun() async {
+    final log = widget.runLog;
+    if (log == null || _gpsOn != true) return;
+    try {
+      await log.add(RunRecord(
+        at: _startedAt ?? DateTime.now(),
+        planId: widget.plan.id,
+        seconds: _elapsed,
+        metres: _run.metres,
+        splits: _run.splits,
+      ));
+    } catch (_) {
+      // The session still counts.
+    }
+  }
+
+  /// "3.21 km at 6:15 /km", or null when GPS wasn't used.
+  String? get _runSummary {
+    if (_gpsOn != true || _run.metres < RunLog.minMetres) return null;
+    final pace = _run.averagePace(_elapsed);
+    return '${distanceLabel(_run.metres)}${pace == null ? '' : ' at ${paceLabel(pace)}'} (GPS)';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -66,6 +121,7 @@ class _SessionPlayerScreenState extends State<SessionPlayerScreen> {
 
   @override
   void dispose() {
+    _gpsSub?.cancel();
     _timer?.cancel();
     widget.speaker.stop();
     _keepAwake(false);
@@ -92,6 +148,7 @@ class _SessionPlayerScreenState extends State<SessionPlayerScreen> {
     });
     _tick();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    _startGps();
   }
 
   void _togglePause() {
@@ -99,9 +156,11 @@ class _SessionPlayerScreenState extends State<SessionPlayerScreen> {
       if (_paused) {
         _pausedTotal += DateTime.now().difference(_pausedAt!);
         _pausedAt = null;
+        _run.resume();
       } else {
         _pausedAt = DateTime.now();
         widget.speaker.stop();
+        _run.pause();
       }
       _paused = !_paused;
     });
@@ -126,13 +185,18 @@ class _SessionPlayerScreenState extends State<SessionPlayerScreen> {
     _timer?.cancel();
     _keepAwake(false);
     _finishing = true;
+    await _gpsSub?.cancel();
+    _gpsSub = null;
+    await _saveRun();
     if (!mounted) return;
     if (completed) {
+      final run = _runSummary;
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
           title: const Text('Session complete'),
-          content: Text('${widget.session.minutes} minutes done. Brilliant — see you next session.'),
+          content: Text('${widget.session.minutes} minutes done${run == null ? '' : ': $run'}. '
+              'Brilliant — see you next session.'),
           actions: [FilledButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Done'))],
         ),
       );
@@ -163,6 +227,26 @@ class _SessionPlayerScreenState extends State<SessionPlayerScreen> {
     }
   }
 
+  bool get _yoga => yogaPlanIds.contains(widget.plan.id);
+  bool get _mind => mindPlanIds.contains(widget.plan.id);
+
+  /// Yoga plans say "Pose" and ask for slow breathing, not effort; a
+  /// wind-down says "Wind-down".
+  String _title(SegmentKind k) => k != SegmentKind.exercise
+      ? _label(k)
+      : _mind
+          ? 'Wind-down'
+          : _yoga
+              ? 'Pose'
+              : _label(k);
+  String _how(SegmentKind k) => k != SegmentKind.exercise
+      ? _feel(k)
+      : _mind
+          ? 'Slow breaths. Let the day go.'
+          : _yoga
+              ? 'Slow breaths through your nose. Never into pain.'
+              : _feel(k);
+
   static String _label(SegmentKind k) => switch (k) {
         SegmentKind.warmup => 'Warm up — easy walk',
         SegmentKind.walk => 'Walk',
@@ -174,6 +258,13 @@ class _SessionPlayerScreenState extends State<SessionPlayerScreen> {
         SegmentKind.exercise => 'Exercise',
         SegmentKind.cooldown => 'Cool down — easy walk',
       };
+
+  String _gpsLine() {
+    if (_gpsOn == false) return 'GPS off: timing only. Allow location to see distance.';
+    if (_gpsOn == null || !_run.hasFix) return 'Finding GPS…';
+    final pace = _run.currentPace();
+    return '${distanceLabel(_run.metres)}${pace == null ? '' : '  ·  ${paceLabel(pace)}'}';
+  }
 
   static String _clock(int s) => '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
 
@@ -237,6 +328,13 @@ class _SessionPlayerScreenState extends State<SessionPlayerScreen> {
             backgroundColor: Colors.transparent,
             title: Text('Week ${widget.session.week} · Session ${widget.session.day}'),
             actions: [
+              // Debug builds only: jump to the end to test what follows a session.
+              if (kDebugMode)
+                IconButton(
+                  tooltip: 'Debug: finish now',
+                  icon: const Icon(Icons.fast_forward_rounded),
+                  onPressed: () => _finish(true),
+                ),
               IconButton(
                 tooltip: _voice ? 'Mute voice' : 'Unmute voice',
                 icon: Icon(_voice ? Icons.volume_up_rounded : Icons.volume_off_rounded),
@@ -289,15 +387,19 @@ class _SessionPlayerScreenState extends State<SessionPlayerScreen> {
                                   style: TextStyle(fontSize: 14, color: huxMuted)),
                             ],
                           ),
+                          if (widget.gps != null && _started) ...[
+                            const SizedBox(height: 6),
+                            Text(_gpsLine(), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: huxInk)),
+                          ],
                           const Spacer(),
 
                           // ---- now ----
-                          Text(_label(seg.kind),
+                          Text(_title(seg.kind),
                               textAlign: TextAlign.center,
                               style: huxSora(textStyle: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: ink))),
                           const SizedBox(height: 4),
                           Text(
-                            effortNo > 0 ? '${_feel(seg.kind)}  ·  $effortNo of ${efforts.length}' : _feel(seg.kind),
+                            effortNo > 0 ? '${_how(seg.kind)}  ·  $effortNo of ${efforts.length}' : _how(seg.kind),
                             textAlign: TextAlign.center,
                             style: TextStyle(fontSize: 15, color: huxMuted),
                           ),
@@ -356,7 +458,7 @@ class _SessionPlayerScreenState extends State<SessionPlayerScreen> {
                                   Text('Next', style: TextStyle(fontSize: 14, color: huxMuted)),
                                   const SizedBox(width: 8),
                                   Expanded(
-                                    child: Text(_label(next.kind),
+                                    child: Text(_title(next.kind),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: huxInk)),

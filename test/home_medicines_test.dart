@@ -47,6 +47,26 @@ void main() {
     }
   });
 
+  test('a dose time 30+ minutes past and not ticked shows as missed', () async {
+    final (store, v) = await setUp();
+    await v.saveConsent(VaultConsent(at: now));
+    await v.save(VaultDoc(
+      id: 'rx000002',
+      type: VaultDocType.prescription,
+      title: 'Prescription',
+      date: DateTime(2026, 12, 1),
+      medicines: [med],
+      savedAt: now,
+    ));
+    var extras = await HomeExtrasLoader(store: store, vault: v, now: () => now).load();
+    expect(extras.missedDose?.slot, DoseSlot.morning);
+    expect(extras.missedDose?.count, 1);
+
+    await v.setTaken(med, DoseSlot.morning, now, true);
+    extras = await HomeExtrasLoader(store: store, vault: v, now: () => now).load();
+    expect(extras.missedDose, isNull, reason: 'ticked; night dose not due yet');
+  });
+
   test('Health Records off: no medicine entries', () async {
     final (store, v) = await setUp();
     final extras = await HomeExtrasLoader(store: store, vault: v, now: () => now).load();

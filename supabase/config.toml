@@ -441,3 +441,13 @@ verify_jwt = false
 # check the caller themselves (supabase/functions/_shared/auth.ts).
 [functions.oura-auth]
 verify_jwt = false
+
+# WHOOP connect: same as Oura — the GET redirect from WHOOP carries no
+# Supabase token; POSTs check the caller themselves.
+[functions.whoop-auth]
+verify_jwt = false
+
+# Ultrahuman connect: same as Oura and WHOOP — the GET redirect carries no
+# Supabase token; POSTs check the caller themselves.
+[functions.ultrahuman-auth]
+verify_jwt = false

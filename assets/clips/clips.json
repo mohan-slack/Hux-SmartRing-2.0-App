@@ -1,0 +1,2404 @@
+{
+ "version": 1,
+ "clips": [
+  {
+   "id": "back_squat",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "back_squat_m.mp4",
+    "poster": "back_squat_m.jpg",
+    "bytes": 68448,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "back_squat_w.mp4",
+    "poster": "back_squat_w.jpg",
+    "bytes": 62091,
+    "seconds": 5.33,
+    "fallback": false
+   }
+  },
+  {
+   "id": "bench_press",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "bench_press_m.mp4",
+    "poster": "bench_press_m.jpg",
+    "bytes": 50340,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "bench_press_w.mp4",
+    "poster": "bench_press_w.jpg",
+    "bytes": 51674,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "deadlift",
+   "kind": "exercise",
+   "match": "close",
+   "man": {
+    "video": "deadlift_m.mp4",
+    "poster": "deadlift_m.jpg",
+    "bytes": 61468,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "deadlift_w.mp4",
+    "poster": "deadlift_w.jpg",
+    "bytes": 61627,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "overhead_press",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "overhead_press_m.mp4",
+    "poster": "overhead_press_m.jpg",
+    "bytes": 56633,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "overhead_press_w.mp4",
+    "poster": "overhead_press_w.jpg",
+    "bytes": 49974,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "barbell_row",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "barbell_row_m.mp4",
+    "poster": "barbell_row_m.jpg",
+    "bytes": 49152,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "barbell_row_w.mp4",
+    "poster": "barbell_row_w.jpg",
+    "bytes": 43639,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "romanian_deadlift",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "romanian_deadlift_m.mp4",
+    "poster": "romanian_deadlift_m.jpg",
+    "bytes": 76926,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "romanian_deadlift_w.mp4",
+    "poster": "romanian_deadlift_w.jpg",
+    "bytes": 68757,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "hip_thrust",
+   "kind": "exercise",
+   "match": "none"
+  },
+  {
+   "id": "db_bench_press",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "db_bench_press_m.mp4",
+    "poster": "db_bench_press_m.jpg",
+    "bytes": 53485,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "db_bench_press_w.mp4",
+    "poster": "db_bench_press_w.jpg",
+    "bytes": 61410,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "incline_db_press",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "incline_db_press_m.mp4",
+    "poster": "incline_db_press_m.jpg",
+    "bytes": 48108,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "incline_db_press_w.mp4",
+    "poster": "incline_db_press_w.jpg",
+    "bytes": 43627,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "db_shoulder_press",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "db_shoulder_press_m.mp4",
+    "poster": "db_shoulder_press_m.jpg",
+    "bytes": 43712,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "db_shoulder_press_w.mp4",
+    "poster": "db_shoulder_press_w.jpg",
+    "bytes": 45472,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "db_row",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "db_row_m.mp4",
+    "poster": "db_row_m.jpg",
+    "bytes": 52368,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "db_row_w.mp4",
+    "poster": "db_row_w.jpg",
+    "bytes": 59135,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "goblet_squat",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "goblet_squat_m.mp4",
+    "poster": "goblet_squat_m.jpg",
+    "bytes": 65547,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "goblet_squat_w.mp4",
+    "poster": "goblet_squat_w.jpg",
+    "bytes": 63523,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "db_lunge",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "db_lunge_m.mp4",
+    "poster": "db_lunge_m.jpg",
+    "bytes": 68958,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "db_lunge_w.mp4",
+    "poster": "db_lunge_w.jpg",
+    "bytes": 76935,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "db_romanian_deadlift",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "db_romanian_deadlift_m.mp4",
+    "poster": "db_romanian_deadlift_m.jpg",
+    "bytes": 67461,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "db_romanian_deadlift_w.mp4",
+    "poster": "db_romanian_deadlift_w.jpg",
+    "bytes": 56755,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "db_curl",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "db_curl_m.mp4",
+    "poster": "db_curl_m.jpg",
+    "bytes": 44672,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "db_curl_w.mp4",
+    "poster": "db_curl_w.jpg",
+    "bytes": 40618,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "hammer_curl",
+   "kind": "exercise",
+   "match": "close",
+   "man": {
+    "video": "hammer_curl_m.mp4",
+    "poster": "hammer_curl_m.jpg",
+    "bytes": 51517,
+    "seconds": 6.62,
+    "fallback": false
+   },
+   "woman": {
+    "video": "hammer_curl_w.mp4",
+    "poster": "hammer_curl_w.jpg",
+    "bytes": 54661,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "lateral_raise",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "lateral_raise_m.mp4",
+    "poster": "lateral_raise_m.jpg",
+    "bytes": 46098,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "lateral_raise_w.mp4",
+    "poster": "lateral_raise_w.jpg",
+    "bytes": 41725,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "db_overhead_extension",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "db_overhead_extension_m.mp4",
+    "poster": "db_overhead_extension_m.jpg",
+    "bytes": 31955,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "db_overhead_extension_w.mp4",
+    "poster": "db_overhead_extension_w.jpg",
+    "bytes": 31827,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "lat_pulldown",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "lat_pulldown_m.mp4",
+    "poster": "lat_pulldown_m.jpg",
+    "bytes": 56060,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "lat_pulldown_w.mp4",
+    "poster": "lat_pulldown_w.jpg",
+    "bytes": 49917,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "seated_cable_row",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "seated_cable_row_m.mp4",
+    "poster": "seated_cable_row_m.jpg",
+    "bytes": 43696,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "seated_cable_row_w.mp4",
+    "poster": "seated_cable_row_w.jpg",
+    "bytes": 38490,
+    "seconds": 5.96,
+    "fallback": false
+   }
+  },
+  {
+   "id": "leg_press",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "leg_press_m.mp4",
+    "poster": "leg_press_m.jpg",
+    "bytes": 51930,
+    "seconds": 6.62,
+    "fallback": false
+   },
+   "woman": {
+    "video": "leg_press_w.mp4",
+    "poster": "leg_press_w.jpg",
+    "bytes": 61098,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "leg_curl",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "leg_curl_m.mp4",
+    "poster": "leg_curl_m.jpg",
+    "bytes": 46043,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "leg_curl_w.mp4",
+    "poster": "leg_curl_w.jpg",
+    "bytes": 55999,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "leg_extension",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "leg_extension_m.mp4",
+    "poster": "leg_extension_m.jpg",
+    "bytes": 59243,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "leg_extension_w.mp4",
+    "poster": "leg_extension_w.jpg",
+    "bytes": 56728,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "chest_press_machine",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "chest_press_machine_m.mp4",
+    "poster": "chest_press_machine_m.jpg",
+    "bytes": 57444,
+    "seconds": 6.62,
+    "fallback": false
+   },
+   "woman": {
+    "video": "chest_press_machine_w.mp4",
+    "poster": "chest_press_machine_w.jpg",
+    "bytes": 55376,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "triceps_pushdown",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "triceps_pushdown_m.mp4",
+    "poster": "triceps_pushdown_m.jpg",
+    "bytes": 39913,
+    "seconds": 6.54,
+    "fallback": false
+   },
+   "woman": {
+    "video": "triceps_pushdown_w.mp4",
+    "poster": "triceps_pushdown_w.jpg",
+    "bytes": 39119,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "cable_curl",
+   "kind": "exercise",
+   "match": "close",
+   "man": {
+    "video": "cable_curl_m.mp4",
+    "poster": "cable_curl_m.jpg",
+    "bytes": 32453,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "cable_curl_w.mp4",
+    "poster": "cable_curl_w.jpg",
+    "bytes": 31660,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "face_pull",
+   "kind": "exercise",
+   "match": "close",
+   "man": {
+    "video": "face_pull_m.mp4",
+    "poster": "face_pull_m.jpg",
+    "bytes": 36694,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "face_pull_w.mp4",
+    "poster": "face_pull_w.jpg",
+    "bytes": 39433,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "cable_lateral_raise",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "cable_lateral_raise_m.mp4",
+    "poster": "cable_lateral_raise_m.jpg",
+    "bytes": 64663,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "cable_lateral_raise_w.mp4",
+    "poster": "cable_lateral_raise_w.jpg",
+    "bytes": 62142,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "calf_raise",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "calf_raise_m.mp4",
+    "poster": "calf_raise_m.jpg",
+    "bytes": 39868,
+    "seconds": 6.62,
+    "fallback": false
+   },
+   "woman": {
+    "video": "calf_raise_w.mp4",
+    "poster": "calf_raise_w.jpg",
+    "bytes": 42371,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "push_up",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "push_up_m.mp4",
+    "poster": "push_up_m.jpg",
+    "bytes": 73425,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "push_up_w.mp4",
+    "poster": "push_up_w.jpg",
+    "bytes": 72287,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "pull_up",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "pull_up_m.mp4",
+    "poster": "pull_up_m.jpg",
+    "bytes": 47414,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "pull_up_w.mp4",
+    "poster": "pull_up_w.jpg",
+    "bytes": 43009,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "dips",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "dips_m.mp4",
+    "poster": "dips_m.jpg",
+    "bytes": 52678,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "dips_w.mp4",
+    "poster": "dips_w.jpg",
+    "bytes": 48512,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "bodyweight_squat",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "bodyweight_squat_m.mp4",
+    "poster": "bodyweight_squat_m.jpg",
+    "bytes": 55963,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "bodyweight_squat_w.mp4",
+    "poster": "bodyweight_squat_w.jpg",
+    "bytes": 61250,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "glute_bridge",
+   "kind": "exercise",
+   "match": "close",
+   "man": {
+    "video": "glute_bridge_m.mp4",
+    "poster": "glute_bridge_m.jpg",
+    "bytes": 81062,
+    "seconds": 6.62,
+    "fallback": true
+   },
+   "woman": {
+    "video": "glute_bridge_w.mp4",
+    "poster": "glute_bridge_w.jpg",
+    "bytes": 81062,
+    "seconds": 6.62,
+    "fallback": false
+   }
+  },
+  {
+   "id": "bodyweight_calf_raise",
+   "kind": "exercise",
+   "match": "close",
+   "man": {
+    "video": "bodyweight_calf_raise_m.mp4",
+    "poster": "bodyweight_calf_raise_m.jpg",
+    "bytes": 39061,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "bodyweight_calf_raise_w.mp4",
+    "poster": "bodyweight_calf_raise_w.jpg",
+    "bytes": 37689,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "plank",
+   "kind": "exercise",
+   "match": "close",
+   "man": {
+    "video": "plank_m.mp4",
+    "poster": "plank_m.jpg",
+    "bytes": 41739,
+    "seconds": 7.29,
+    "fallback": true
+   },
+   "woman": {
+    "video": "plank_w.mp4",
+    "poster": "plank_w.jpg",
+    "bytes": 41739,
+    "seconds": 7.29,
+    "fallback": false
+   }
+  },
+  {
+   "id": "crunch",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "crunch_m.mp4",
+    "poster": "crunch_m.jpg",
+    "bytes": 55962,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "crunch_w.mp4",
+    "poster": "crunch_w.jpg",
+    "bytes": 46295,
+    "seconds": 5.25,
+    "fallback": false
+   }
+  },
+  {
+   "id": "reverse_crunch",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "reverse_crunch_m.mp4",
+    "poster": "reverse_crunch_m.jpg",
+    "bytes": 84175,
+    "seconds": 6.58,
+    "fallback": true
+   },
+   "woman": {
+    "video": "reverse_crunch_w.mp4",
+    "poster": "reverse_crunch_w.jpg",
+    "bytes": 84175,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "lying_leg_raise",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "lying_leg_raise_m.mp4",
+    "poster": "lying_leg_raise_m.jpg",
+    "bytes": 72124,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "lying_leg_raise_w.mp4",
+    "poster": "lying_leg_raise_w.jpg",
+    "bytes": 58685,
+    "seconds": 6.62,
+    "fallback": false
+   }
+  },
+  {
+   "id": "bicycle_crunch",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "bicycle_crunch_m.mp4",
+    "poster": "bicycle_crunch_m.jpg",
+    "bytes": 82756,
+    "seconds": 5.92,
+    "fallback": false
+   },
+   "woman": {
+    "video": "bicycle_crunch_w.mp4",
+    "poster": "bicycle_crunch_w.jpg",
+    "bytes": 80296,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "side_plank",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "side_plank_m.mp4",
+    "poster": "side_plank_m.jpg",
+    "bytes": 38329,
+    "seconds": 6.62,
+    "fallback": false
+   },
+   "woman": {
+    "video": "side_plank_w.mp4",
+    "poster": "side_plank_w.jpg",
+    "bytes": 66973,
+    "seconds": 6.62,
+    "fallback": false
+   }
+  },
+  {
+   "id": "russian_twist",
+   "kind": "exercise",
+   "match": "close",
+   "man": {
+    "video": "russian_twist_m.mp4",
+    "poster": "russian_twist_m.jpg",
+    "bytes": 66773,
+    "seconds": 6.62,
+    "fallback": true
+   },
+   "woman": {
+    "video": "russian_twist_w.mp4",
+    "poster": "russian_twist_w.jpg",
+    "bytes": 66773,
+    "seconds": 6.62,
+    "fallback": false
+   }
+  },
+  {
+   "id": "v_up",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "v_up_m.mp4",
+    "poster": "v_up_m.jpg",
+    "bytes": 111558,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "v_up_w.mp4",
+    "poster": "v_up_w.jpg",
+    "bytes": 132888,
+    "seconds": 6.62,
+    "fallback": false
+   }
+  },
+  {
+   "id": "hanging_leg_raise",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "hanging_leg_raise_m.mp4",
+    "poster": "hanging_leg_raise_m.jpg",
+    "bytes": 54482,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "hanging_leg_raise_w.mp4",
+    "poster": "hanging_leg_raise_w.jpg",
+    "bytes": 63010,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "cable_kneeling_crunch",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "cable_kneeling_crunch_m.mp4",
+    "poster": "cable_kneeling_crunch_m.jpg",
+    "bytes": 41546,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "cable_kneeling_crunch_w.mp4",
+    "poster": "cable_kneeling_crunch_w.jpg",
+    "bytes": 52805,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "sit_up",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "sit_up_m.mp4",
+    "poster": "sit_up_m.jpg",
+    "bytes": 61681,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "sit_up_w.mp4",
+    "poster": "sit_up_w.jpg",
+    "bytes": 92154,
+    "seconds": 6.62,
+    "fallback": false
+   }
+  },
+  {
+   "id": "rear_delt_raise",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "rear_delt_raise_m.mp4",
+    "poster": "rear_delt_raise_m.jpg",
+    "bytes": 88378,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "rear_delt_raise_w.mp4",
+    "poster": "rear_delt_raise_w.jpg",
+    "bytes": 79509,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "reverse_fly_machine",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "reverse_fly_machine_m.mp4",
+    "poster": "reverse_fly_machine_m.jpg",
+    "bytes": 53649,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "reverse_fly_machine_w.mp4",
+    "poster": "reverse_fly_machine_w.jpg",
+    "bytes": 54502,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "db_shrug",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "db_shrug_m.mp4",
+    "poster": "db_shrug_m.jpg",
+    "bytes": 28654,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "db_shrug_w.mp4",
+    "poster": "db_shrug_w.jpg",
+    "bytes": 27979,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "barbell_shrug",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "barbell_shrug_m.mp4",
+    "poster": "barbell_shrug_m.jpg",
+    "bytes": 33123,
+    "seconds": 6.62,
+    "fallback": false
+   },
+   "woman": {
+    "video": "barbell_shrug_w.mp4",
+    "poster": "barbell_shrug_w.jpg",
+    "bytes": 27360,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "arnold_press",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "arnold_press_m.mp4",
+    "poster": "arnold_press_m.jpg",
+    "bytes": 50386,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "arnold_press_w.mp4",
+    "poster": "arnold_press_w.jpg",
+    "bytes": 58230,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "front_raise",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "front_raise_m.mp4",
+    "poster": "front_raise_m.jpg",
+    "bytes": 44505,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "front_raise_w.mp4",
+    "poster": "front_raise_w.jpg",
+    "bytes": 42476,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "cable_fly",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "cable_fly_m.mp4",
+    "poster": "cable_fly_m.jpg",
+    "bytes": 65533,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "cable_fly_w.mp4",
+    "poster": "cable_fly_w.jpg",
+    "bytes": 64365,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "db_fly",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "db_fly_m.mp4",
+    "poster": "db_fly_m.jpg",
+    "bytes": 75100,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "db_fly_w.mp4",
+    "poster": "db_fly_w.jpg",
+    "bytes": 75164,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "pec_deck",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "pec_deck_m.mp4",
+    "poster": "pec_deck_m.jpg",
+    "bytes": 59914,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "pec_deck_w.mp4",
+    "poster": "pec_deck_w.jpg",
+    "bytes": 56360,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "incline_push_up",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "incline_push_up_m.mp4",
+    "poster": "incline_push_up_m.jpg",
+    "bytes": 60216,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "incline_push_up_w.mp4",
+    "poster": "incline_push_up_w.jpg",
+    "bytes": 63806,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "incline_barbell_press",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "incline_barbell_press_m.mp4",
+    "poster": "incline_barbell_press_m.jpg",
+    "bytes": 55440,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "incline_barbell_press_w.mp4",
+    "poster": "incline_barbell_press_w.jpg",
+    "bytes": 47807,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "t_bar_row",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "t_bar_row_m.mp4",
+    "poster": "t_bar_row_m.jpg",
+    "bytes": 56012,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "t_bar_row_w.mp4",
+    "poster": "t_bar_row_w.jpg",
+    "bytes": 56804,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "chin_up",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "chin_up_m.mp4",
+    "poster": "chin_up_m.jpg",
+    "bytes": 41191,
+    "seconds": 6.54,
+    "fallback": false
+   },
+   "woman": {
+    "video": "chin_up_w.mp4",
+    "poster": "chin_up_w.jpg",
+    "bytes": 41692,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "inverted_row",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "inverted_row_m.mp4",
+    "poster": "inverted_row_m.jpg",
+    "bytes": 76163,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "inverted_row_w.mp4",
+    "poster": "inverted_row_w.jpg",
+    "bytes": 70943,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "straight_arm_pulldown",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "straight_arm_pulldown_m.mp4",
+    "poster": "straight_arm_pulldown_m.jpg",
+    "bytes": 45366,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "straight_arm_pulldown_w.mp4",
+    "poster": "straight_arm_pulldown_w.jpg",
+    "bytes": 51211,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "back_extension",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "back_extension_m.mp4",
+    "poster": "back_extension_m.jpg",
+    "bytes": 55397,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "back_extension_w.mp4",
+    "poster": "back_extension_w.jpg",
+    "bytes": 47885,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "hack_squat",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "hack_squat_m.mp4",
+    "poster": "hack_squat_m.jpg",
+    "bytes": 62933,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "hack_squat_w.mp4",
+    "poster": "hack_squat_w.jpg",
+    "bytes": 62978,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "sumo_squat",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "sumo_squat_m.mp4",
+    "poster": "sumo_squat_m.jpg",
+    "bytes": 58179,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "sumo_squat_w.mp4",
+    "poster": "sumo_squat_w.jpg",
+    "bytes": 57010,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "single_leg_squat",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "single_leg_squat_m.mp4",
+    "poster": "single_leg_squat_m.jpg",
+    "bytes": 59585,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "single_leg_squat_w.mp4",
+    "poster": "single_leg_squat_w.jpg",
+    "bytes": 55350,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "front_squat",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "front_squat_m.mp4",
+    "poster": "front_squat_m.jpg",
+    "bytes": 65236,
+    "seconds": 6.62,
+    "fallback": false
+   },
+   "woman": {
+    "video": "front_squat_w.mp4",
+    "poster": "front_squat_w.jpg",
+    "bytes": 68049,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "barbell_lunge",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "barbell_lunge_m.mp4",
+    "poster": "barbell_lunge_m.jpg",
+    "bytes": 77094,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "barbell_lunge_w.mp4",
+    "poster": "barbell_lunge_w.jpg",
+    "bytes": 80475,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "seated_leg_curl",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "seated_leg_curl_m.mp4",
+    "poster": "seated_leg_curl_m.jpg",
+    "bytes": 62928,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "seated_leg_curl_w.mp4",
+    "poster": "seated_leg_curl_w.jpg",
+    "bytes": 61686,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "hip_abduction",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "hip_abduction_m.mp4",
+    "poster": "hip_abduction_m.jpg",
+    "bytes": 57080,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "hip_abduction_w.mp4",
+    "poster": "hip_abduction_w.jpg",
+    "bytes": 56499,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "hip_adduction",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "hip_adduction_m.mp4",
+    "poster": "hip_adduction_m.jpg",
+    "bytes": 55807,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "hip_adduction_w.mp4",
+    "poster": "hip_adduction_w.jpg",
+    "bytes": 52639,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "seated_calf_raise",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "seated_calf_raise_m.mp4",
+    "poster": "seated_calf_raise_m.jpg",
+    "bytes": 44963,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "seated_calf_raise_w.mp4",
+    "poster": "seated_calf_raise_w.jpg",
+    "bytes": 54325,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "barbell_curl",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "barbell_curl_m.mp4",
+    "poster": "barbell_curl_m.jpg",
+    "bytes": 60170,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "barbell_curl_w.mp4",
+    "poster": "barbell_curl_w.jpg",
+    "bytes": 59051,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "concentration_curl",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "concentration_curl_m.mp4",
+    "poster": "concentration_curl_m.jpg",
+    "bytes": 51156,
+    "seconds": 6.62,
+    "fallback": false
+   },
+   "woman": {
+    "video": "concentration_curl_w.mp4",
+    "poster": "concentration_curl_w.jpg",
+    "bytes": 42437,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "preacher_curl",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "preacher_curl_m.mp4",
+    "poster": "preacher_curl_m.jpg",
+    "bytes": 55056,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "preacher_curl_w.mp4",
+    "poster": "preacher_curl_w.jpg",
+    "bytes": 66022,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "rope_pushdown",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "rope_pushdown_m.mp4",
+    "poster": "rope_pushdown_m.jpg",
+    "bytes": 36050,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "rope_pushdown_w.mp4",
+    "poster": "rope_pushdown_w.jpg",
+    "bytes": 31905,
+    "seconds": 5.42,
+    "fallback": false
+   }
+  },
+  {
+   "id": "db_kickback",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "db_kickback_m.mp4",
+    "poster": "db_kickback_m.jpg",
+    "bytes": 47609,
+    "seconds": 6.62,
+    "fallback": false
+   },
+   "woman": {
+    "video": "db_kickback_w.mp4",
+    "poster": "db_kickback_w.jpg",
+    "bytes": 42332,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "bench_dips",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "bench_dips_m.mp4",
+    "poster": "bench_dips_m.jpg",
+    "bytes": 61481,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "bench_dips_w.mp4",
+    "poster": "bench_dips_w.jpg",
+    "bytes": 52494,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "close_grip_push_up",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "close_grip_push_up_m.mp4",
+    "poster": "close_grip_push_up_m.jpg",
+    "bytes": 70089,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "close_grip_push_up_w.mp4",
+    "poster": "close_grip_push_up_w.jpg",
+    "bytes": 69278,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "wrist_curl",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "wrist_curl_m.mp4",
+    "poster": "wrist_curl_m.jpg",
+    "bytes": 38097,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "wrist_curl_w.mp4",
+    "poster": "wrist_curl_w.jpg",
+    "bytes": 31917,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "band_row",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "band_row_m.mp4",
+    "poster": "band_row_m.jpg",
+    "bytes": 53509,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "band_row_w.mp4",
+    "poster": "band_row_w.jpg",
+    "bytes": 60967,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "band_pulldown",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "band_pulldown_m.mp4",
+    "poster": "band_pulldown_m.jpg",
+    "bytes": 35960,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "band_pulldown_w.mp4",
+    "poster": "band_pulldown_w.jpg",
+    "bytes": 28918,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "band_hip_extension",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "band_hip_extension_m.mp4",
+    "poster": "band_hip_extension_m.jpg",
+    "bytes": 47576,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "band_hip_extension_w.mp4",
+    "poster": "band_hip_extension_w.jpg",
+    "bytes": 47751,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "band_leg_curl",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "band_leg_curl_m.mp4",
+    "poster": "band_leg_curl_m.jpg",
+    "bytes": 47794,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "band_leg_curl_w.mp4",
+    "poster": "band_leg_curl_w.jpg",
+    "bytes": 48599,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "band_pushdown",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "band_pushdown_m.mp4",
+    "poster": "band_pushdown_m.jpg",
+    "bytes": 37242,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "band_pushdown_w.mp4",
+    "poster": "band_pushdown_w.jpg",
+    "bytes": 37616,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "band_rear_delt_raise",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "band_rear_delt_raise_m.mp4",
+    "poster": "band_rear_delt_raise_m.jpg",
+    "bytes": 52731,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "band_rear_delt_raise_w.mp4",
+    "poster": "band_rear_delt_raise_w.jpg",
+    "bytes": 39932,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "band_hip_abduction",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "band_hip_abduction_m.mp4",
+    "poster": "band_hip_abduction_m.jpg",
+    "bytes": 40043,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "band_hip_abduction_w.mp4",
+    "poster": "band_hip_abduction_w.jpg",
+    "bytes": 33158,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "pilates_hundred",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "pilates_hundred_m.mp4",
+    "poster": "pilates_hundred_m.jpg",
+    "bytes": 106666,
+    "seconds": 8.0,
+    "fallback": true
+   },
+   "woman": {
+    "video": "pilates_hundred_w.mp4",
+    "poster": "pilates_hundred_w.jpg",
+    "bytes": 106666,
+    "seconds": 8.0,
+    "fallback": false
+   }
+  },
+  {
+   "id": "scissor_kick",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "scissor_kick_m.mp4",
+    "poster": "scissor_kick_m.jpg",
+    "bytes": 70895,
+    "seconds": 8.0,
+    "fallback": true
+   },
+   "woman": {
+    "video": "scissor_kick_w.mp4",
+    "poster": "scissor_kick_w.jpg",
+    "bytes": 70895,
+    "seconds": 8.0,
+    "fallback": false
+   }
+  },
+  {
+   "id": "jackknife",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "jackknife_m.mp4",
+    "poster": "jackknife_m.jpg",
+    "bytes": 80446,
+    "seconds": 6.71,
+    "fallback": true
+   },
+   "woman": {
+    "video": "jackknife_w.mp4",
+    "poster": "jackknife_w.jpg",
+    "bytes": 80446,
+    "seconds": 6.71,
+    "fallback": false
+   }
+  },
+  {
+   "id": "corkscrew",
+   "kind": "exercise",
+   "match": "exact",
+   "man": {
+    "video": "corkscrew_m.mp4",
+    "poster": "corkscrew_m.jpg",
+    "bytes": 98393,
+    "seconds": 8.0,
+    "fallback": true
+   },
+   "woman": {
+    "video": "corkscrew_w.mp4",
+    "poster": "corkscrew_w.jpg",
+    "bytes": 98393,
+    "seconds": 8.0,
+    "fallback": false
+   }
+  },
+  {
+   "id": "jumping_jack",
+   "kind": "cardio",
+   "match": "exact",
+   "man": {
+    "video": "jumping_jack_m.mp4",
+    "poster": "jumping_jack_m.jpg",
+    "bytes": 67405,
+    "seconds": 5.25,
+    "fallback": false
+   },
+   "woman": {
+    "video": "jumping_jack_w.mp4",
+    "poster": "jumping_jack_w.jpg",
+    "bytes": 66767,
+    "seconds": 5.25,
+    "fallback": false
+   }
+  },
+  {
+   "id": "burpee",
+   "kind": "cardio",
+   "match": "exact",
+   "man": {
+    "video": "burpee_m.mp4",
+    "poster": "burpee_m.jpg",
+    "bytes": 79365,
+    "seconds": 6.62,
+    "fallback": false
+   },
+   "woman": {
+    "video": "burpee_w.mp4",
+    "poster": "burpee_w.jpg",
+    "bytes": 87650,
+    "seconds": 7.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "jump_rope",
+   "kind": "cardio",
+   "match": "exact",
+   "man": {
+    "video": "jump_rope_m.mp4",
+    "poster": "jump_rope_m.jpg",
+    "bytes": 78145,
+    "seconds": 8.0,
+    "fallback": false
+   },
+   "woman": {
+    "video": "jump_rope_w.mp4",
+    "poster": "jump_rope_w.jpg",
+    "bytes": 76367,
+    "seconds": 4.92,
+    "fallback": false
+   }
+  },
+  {
+   "id": "step_up",
+   "kind": "cardio",
+   "match": "exact",
+   "man": {
+    "video": "step_up_m.mp4",
+    "poster": "step_up_m.jpg",
+    "bytes": 78445,
+    "seconds": 7.92,
+    "fallback": false
+   },
+   "woman": {
+    "video": "step_up_w.mp4",
+    "poster": "step_up_w.jpg",
+    "bytes": 74303,
+    "seconds": 7.92,
+    "fallback": false
+   }
+  },
+  {
+   "id": "running",
+   "kind": "cardio",
+   "match": "exact",
+   "man": {
+    "video": "running_m.mp4",
+    "poster": "running_m.jpg",
+    "bytes": 53712,
+    "seconds": 3.92,
+    "fallback": false
+   },
+   "woman": {
+    "video": "running_w.mp4",
+    "poster": "running_w.jpg",
+    "bytes": 100695,
+    "seconds": 8.0,
+    "fallback": false
+   }
+  },
+  {
+   "id": "treadmill",
+   "kind": "cardio",
+   "match": "exact",
+   "man": {
+    "video": "treadmill_m.mp4",
+    "poster": "treadmill_m.jpg",
+    "bytes": 59050,
+    "seconds": 3.92,
+    "fallback": false
+   },
+   "woman": {
+    "video": "treadmill_w.mp4",
+    "poster": "treadmill_w.jpg",
+    "bytes": 95999,
+    "seconds": 8.0,
+    "fallback": false
+   }
+  },
+  {
+   "id": "stationary_bike",
+   "kind": "cardio",
+   "match": "exact",
+   "man": {
+    "video": "stationary_bike_m.mp4",
+    "poster": "stationary_bike_m.jpg",
+    "bytes": 55727,
+    "seconds": 6.62,
+    "fallback": false
+   },
+   "woman": {
+    "video": "stationary_bike_w.mp4",
+    "poster": "stationary_bike_w.jpg",
+    "bytes": 65966,
+    "seconds": 8.0,
+    "fallback": false
+   }
+  },
+  {
+   "id": "elliptical",
+   "kind": "cardio",
+   "match": "exact",
+   "man": {
+    "video": "elliptical_m.mp4",
+    "poster": "elliptical_m.jpg",
+    "bytes": 91442,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "elliptical_w.mp4",
+    "poster": "elliptical_w.jpg",
+    "bytes": 91063,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_hip_circles",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_hip_circles_m.mp4",
+    "poster": "s_hip_circles_m.jpg",
+    "bytes": 45762,
+    "seconds": 4.42,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_hip_circles_w.mp4",
+    "poster": "s_hip_circles_w.jpg",
+    "bytes": 56400,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_knee_raise",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_knee_raise_m.mp4",
+    "poster": "s_knee_raise_m.jpg",
+    "bytes": 49004,
+    "seconds": 6.21,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_knee_raise_w.mp4",
+    "poster": "s_knee_raise_w.jpg",
+    "bytes": 54388,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_runners",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_runners_m.mp4",
+    "poster": "s_runners_m.jpg",
+    "bytes": 70458,
+    "seconds": 6.92,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_runners_w.mp4",
+    "poster": "s_runners_w.jpg",
+    "bytes": 70700,
+    "seconds": 6.0,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_hip_flexor_quad",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_hip_flexor_quad_m.mp4",
+    "poster": "s_hip_flexor_quad_m.jpg",
+    "bytes": 41111,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_hip_flexor_quad_w.mp4",
+    "poster": "s_hip_flexor_quad_w.jpg",
+    "bytes": 39124,
+    "seconds": 6.12,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_quad",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_quad_m.mp4",
+    "poster": "s_quad_m.jpg",
+    "bytes": 31058,
+    "seconds": 6.0,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_quad_w.mp4",
+    "poster": "s_quad_w.jpg",
+    "bytes": 32214,
+    "seconds": 6.42,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_hamstring",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_hamstring_m.mp4",
+    "poster": "s_hamstring_m.jpg",
+    "bytes": 63533,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_hamstring_w.mp4",
+    "poster": "s_hamstring_w.jpg",
+    "bytes": 57971,
+    "seconds": 6.12,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_adductor",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_adductor_m.mp4",
+    "poster": "s_adductor_m.jpg",
+    "bytes": 60834,
+    "seconds": 7.29,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_adductor_w.mp4",
+    "poster": "s_adductor_w.jpg",
+    "bytes": 55312,
+    "seconds": 7.04,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_calf_stairs",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_calf_stairs_m.mp4",
+    "poster": "s_calf_stairs_m.jpg",
+    "bytes": 27027,
+    "seconds": 7.04,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_calf_stairs_w.mp4",
+    "poster": "s_calf_stairs_w.jpg",
+    "bytes": 28576,
+    "seconds": 7.04,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_calf_bench",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_calf_bench_m.mp4",
+    "poster": "s_calf_bench_m.jpg",
+    "bytes": 55110,
+    "seconds": 7.17,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_calf_bench_w.mp4",
+    "poster": "s_calf_bench_w.jpg",
+    "bytes": 46337,
+    "seconds": 6.0,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_ankles",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_ankles_m.mp4",
+    "poster": "s_ankles_m.jpg",
+    "bytes": 32581,
+    "seconds": 6.12,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_ankles_w.mp4",
+    "poster": "s_ankles_w.jpg",
+    "bytes": 32543,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_dynamic_chest",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_dynamic_chest_m.mp4",
+    "poster": "s_dynamic_chest_m.jpg",
+    "bytes": 41797,
+    "seconds": 7.04,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_dynamic_chest_w.mp4",
+    "poster": "s_dynamic_chest_w.jpg",
+    "bytes": 34632,
+    "seconds": 7.04,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_above_head_chest",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_above_head_chest_m.mp4",
+    "poster": "s_above_head_chest_m.jpg",
+    "bytes": 30358,
+    "seconds": 6.75,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_above_head_chest_w.mp4",
+    "poster": "s_above_head_chest_w.jpg",
+    "bytes": 28346,
+    "seconds": 7.04,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_back_pec",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_back_pec_m.mp4",
+    "poster": "s_back_pec_m.jpg",
+    "bytes": 52614,
+    "seconds": 7.04,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_back_pec_w.mp4",
+    "poster": "s_back_pec_w.jpg",
+    "bytes": 46937,
+    "seconds": 7.04,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_rear_delt",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_rear_delt_m.mp4",
+    "poster": "s_rear_delt_m.jpg",
+    "bytes": 39351,
+    "seconds": 6.33,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_rear_delt_w.mp4",
+    "poster": "s_rear_delt_w.jpg",
+    "bytes": 35074,
+    "seconds": 6.0,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_band_shoulder",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_band_shoulder_m.mp4",
+    "poster": "s_band_shoulder_m.jpg",
+    "bytes": 55520,
+    "seconds": 6.75,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_band_shoulder_w.mp4",
+    "poster": "s_band_shoulder_w.jpg",
+    "bytes": 48945,
+    "seconds": 7.04,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_triceps",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_triceps_m.mp4",
+    "poster": "s_triceps_m.jpg",
+    "bytes": 95546,
+    "seconds": 5.42,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_triceps_w.mp4",
+    "poster": "s_triceps_w.jpg",
+    "bytes": 90302,
+    "seconds": 6.0,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_dynamic_back",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_dynamic_back_m.mp4",
+    "poster": "s_dynamic_back_m.jpg",
+    "bytes": 42775,
+    "seconds": 6.0,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_dynamic_back_w.mp4",
+    "poster": "s_dynamic_back_w.jpg",
+    "bytes": 47248,
+    "seconds": 7.04,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_kneeling_lat",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_kneeling_lat_m.mp4",
+    "poster": "s_kneeling_lat_m.jpg",
+    "bytes": 61921,
+    "seconds": 6.0,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_kneeling_lat_w.mp4",
+    "poster": "s_kneeling_lat_w.jpg",
+    "bytes": 64457,
+    "seconds": 6.0,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_middle_back",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_middle_back_m.mp4",
+    "poster": "s_middle_back_m.jpg",
+    "bytes": 53710,
+    "seconds": 6.46,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_middle_back_w.mp4",
+    "poster": "s_middle_back_w.jpg",
+    "bytes": 61279,
+    "seconds": 6.62,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_lower_back",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_lower_back_m.mp4",
+    "poster": "s_lower_back_m.jpg",
+    "bytes": 34590,
+    "seconds": 6.42,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_lower_back_w.mp4",
+    "poster": "s_lower_back_w.jpg",
+    "bytes": 26927,
+    "seconds": 6.0,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_back_rotation",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_back_rotation_m.mp4",
+    "poster": "s_back_rotation_m.jpg",
+    "bytes": 26201,
+    "seconds": 6.54,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_back_rotation_w.mp4",
+    "poster": "s_back_rotation_w.jpg",
+    "bytes": 30140,
+    "seconds": 6.0,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_side_bend",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_side_bend_m.mp4",
+    "poster": "s_side_bend_m.jpg",
+    "bytes": 38070,
+    "seconds": 6.0,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_side_bend_w.mp4",
+    "poster": "s_side_bend_w.jpg",
+    "bytes": 57343,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_seated_twist",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_seated_twist_m.mp4",
+    "poster": "s_seated_twist_m.jpg",
+    "bytes": 111113,
+    "seconds": 8.0,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_seated_twist_w.mp4",
+    "poster": "s_seated_twist_w.jpg",
+    "bytes": 89225,
+    "seconds": 8.0,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_neck_side",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_neck_side_m.mp4",
+    "poster": "s_neck_side_m.jpg",
+    "bytes": 19266,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_neck_side_w.mp4",
+    "poster": "s_neck_side_w.jpg",
+    "bytes": 18997,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_chin_to_chest",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_chin_to_chest_m.mp4",
+    "poster": "s_chin_to_chest_m.jpg",
+    "bytes": 44822,
+    "seconds": 7.04,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_chin_to_chest_w.mp4",
+    "poster": "s_chin_to_chest_w.jpg",
+    "bytes": 41008,
+    "seconds": 7.04,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_wrist_circles",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_wrist_circles_m.mp4",
+    "poster": "s_wrist_circles_m.jpg",
+    "bytes": 26409,
+    "seconds": 6.58,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_wrist_circles_w.mp4",
+    "poster": "s_wrist_circles_w.jpg",
+    "bytes": 22506,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_butterfly",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_butterfly_m.mp4",
+    "poster": "s_butterfly_m.jpg",
+    "bytes": 70761,
+    "seconds": 7.04,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_butterfly_w.mp4",
+    "poster": "s_butterfly_w.jpg",
+    "bytes": 55735,
+    "seconds": 7.04,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_bridge_pose",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_bridge_pose_m.mp4",
+    "poster": "s_bridge_pose_m.jpg",
+    "bytes": 88151,
+    "seconds": 8.0,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_bridge_pose_w.mp4",
+    "poster": "s_bridge_pose_w.jpg",
+    "bytes": 78824,
+    "seconds": 8.0,
+    "fallback": false
+   }
+  },
+  {
+   "id": "s_toe_touch",
+   "kind": "stretch",
+   "match": "exact",
+   "man": {
+    "video": "s_toe_touch_m.mp4",
+    "poster": "s_toe_touch_m.jpg",
+    "bytes": 95253,
+    "seconds": 8.0,
+    "fallback": false
+   },
+   "woman": {
+    "video": "s_toe_touch_w.mp4",
+    "poster": "s_toe_touch_w.jpg",
+    "bytes": 69197,
+    "seconds": 6.58,
+    "fallback": false
+   }
+  }
+ ]
+}

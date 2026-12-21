@@ -43,7 +43,13 @@ class PlanProgressService {
   final Duration? _utcOffset;
 
   /// [utcOffset] is for tests; null = the device's own timezone.
-  PlanProgressService(this._store, {Duration? utcOffset}) : _utcOffset = utcOffset;
+  /// Told after each finished session (e.g. to share it with a Circle).
+  final void Function(String planId)? onDone;
+
+  PlanProgressService(this._store, {Duration? utcOffset, this.onDone}) : _utcOffset = utcOffset;
+
+  /// The phone's store, for logs that sit next to plan progress (runs).
+  HealthStore get store => _store;
 
   Future<Map<String, PlanProgress>> _all() async {
     final raw = await _store.readSetting(_key);
@@ -89,6 +95,7 @@ class PlanProgressService {
     );
     await _save(all);
     await ActivityLog(_store, utcOffset: _utcOffset).mark(at ?? DateTime.now(), ActivityKind.planSession, now: at);
+    onDone?.call(planId);
   }
 
   Future<void> confirmReadiness(String planId) async {

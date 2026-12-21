@@ -140,6 +140,9 @@ class BriefingSettings {
 class NudgeIds {
   const NudgeIds._();
   static const morningBriefing = 1201;
+
+  /// The coach speaking first: one note the morning after a session.
+  static const coachNote = 1202;
   static const journeyWake = 1301;
   static const journeyMove = 1302;
   static const journeyWindDown = 1303;
@@ -178,6 +181,9 @@ class NudgeIds {
 
   /// Face check: one weekly 'time for your scan' (core/face/face_check.dart).
   static const faceCheck = 1901;
+
+  /// "Send a test now" in Reminder check: goes the same way as a medicine.
+  static const testReminder = 1999;
   static const walkLunch = 1001;
   static const walkDinner = 1002;
   static const walkAfterLogged = 1003;

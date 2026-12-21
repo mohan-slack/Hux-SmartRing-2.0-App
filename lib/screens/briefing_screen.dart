@@ -12,7 +12,12 @@ import '../theme/hux_tokens.dart';
 class BriefingScreen extends StatefulWidget {
   final NudgeService nudges;
 
-  const BriefingScreen({super.key, required this.nudges});
+  /// iPhone only: "As soon as last night arrives" (HealthKit background
+  /// delivery). Null hides the option.
+  final Future<bool> Function()? arrivalNote;
+  final Future<bool> Function(bool on)? setArrivalNote;
+
+  const BriefingScreen({super.key, required this.nudges, this.arrivalNote, this.setArrivalNote});
 
   @override
   State<BriefingScreen> createState() => _BriefingScreenState();
@@ -22,10 +27,14 @@ class _BriefingScreenState extends State<BriefingScreen> {
   BriefingSettings? _s;
   bool _saving = false;
   bool _denied = false;
+  bool _arrival = false;
 
   @override
   void initState() {
     super.initState();
+    widget.arrivalNote?.call().then((on) {
+      if (mounted) setState(() => _arrival = on);
+    });
     widget.nudges
         .briefingSettings()
         .catchError((Object _) => BriefingSettings.defaults)
@@ -34,7 +43,24 @@ class _BriefingScreenState extends State<BriefingScreen> {
     });
   }
 
+  /// The two are one or the other: a fixed time, or when the night lands.
+  Future<void> _setArrival(BriefingSettings s, bool on) async {
+    setState(() => _saving = true);
+    final now = await widget.setArrivalNote!(on);
+    if (!mounted) return;
+    setState(() {
+      _arrival = now;
+      _denied = on && !now;
+      _saving = false;
+    });
+    if (now && s.enabled) await _save(s.copyWith(enabled: false));
+  }
+
   Future<void> _save(BriefingSettings next) async {
+    if (next.enabled && _arrival && widget.setArrivalNote != null) {
+      final off = await widget.setArrivalNote!(false);
+      if (mounted) setState(() => _arrival = off);
+    }
     setState(() {
       _s = next;
       _saving = true;
@@ -79,7 +105,11 @@ class _BriefingScreenState extends State<BriefingScreen> {
                 HuxHeroCard(
                   icon: Icons.wb_sunny_rounded,
                   color: color,
-                  eyebrow: s.enabled ? 'On · ${s.at.label}' : 'Off',
+                  eyebrow: _arrival
+                      ? 'On · when last night arrives'
+                      : s.enabled
+                          ? 'On · ${s.at.label}'
+                          : 'Off',
                   title: 'Start each day with HUX',
                   subtitle: 'One gentle notification each morning: your charge, today\'s plan and step '
                       'goal are ready. Nothing else, and never at night.',
@@ -106,6 +136,20 @@ class _BriefingScreenState extends State<BriefingScreen> {
                         trailing: HuxPill(label: s.at.label, color: HuxColors.ringSleep),
                         onTap: s.enabled && !_saving ? () => _pickTime(s) : null,
                       ),
+                      if (widget.setArrivalNote != null) ...[
+                        Divider(height: 1, color: HuxColors.hairline),
+                        HuxListRow(
+                          icon: Icons.bedtime_outlined,
+                          color: HuxColors.ringSleep,
+                          title: 'As soon as last night arrives',
+                          subtitle: 'Instead of a fixed time: when your watch or ring shares the night '
+                              '(4 AM to noon). Once a day, never with numbers.',
+                          trailing: Switch(
+                            value: _arrival,
+                            onChanged: _saving ? null : (v) => _setArrival(s, v),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

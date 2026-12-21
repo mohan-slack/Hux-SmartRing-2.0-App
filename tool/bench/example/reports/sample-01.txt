@@ -1,0 +1,7 @@
+SAMPLE DIAGNOSTICS (made-up report for trying the bench)
+Test Name                Result    Unit        Bio. Ref. Interval
+Haemoglobin (Photometry) 12.4      g/dL        13.0 - 17.0
+Total WBC count          7,850     /cumm       4000 - 11000
+Platelet count           2.1       lakhs/cumm  1.5 - 4.1
+HbA1c                    6.1       %           4.0 - 5.6
+TSH                      < 0.01    µIU/mL      0.27 - 4.2

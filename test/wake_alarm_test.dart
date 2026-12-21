@@ -5,9 +5,38 @@ import 'package:hux_app/core/nudges/nudge_planner.dart';
 import 'package:hux_app/core/nudges/nudge_service.dart';
 import 'package:hux_app/core/nudges/sit_planner.dart';
 import 'package:hux_app/core/nudges/smart_notifier.dart';
+import 'package:hux_app/core/nudges/system_alarm.dart';
 import 'package:hux_app/core/nudges/wake_alarm.dart';
 import 'package:hux_app/core/storage/sqlite_health_store.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+class _FakeAlarm implements SystemAlarm {
+  bool allowed = true;
+  bool accept = true;
+  final asks = <bool>[];
+  TimeOfDayHm? at;
+  String? title;
+
+  @override
+  Future<bool> ready({required bool ask}) async {
+    asks.add(ask);
+    return allowed;
+  }
+
+  @override
+  Future<bool> scheduleDaily(TimeOfDayHm at, String title) async {
+    if (!accept) return false;
+    this.at = at;
+    this.title = title;
+    return true;
+  }
+
+  @override
+  Future<void> cancelAll() async {
+    at = null;
+    title = null;
+  }
+}
 
 class _Fake implements Notifier, WakeNotifier {
   bool grant = true;
@@ -128,6 +157,51 @@ void main() {
       fake.wake.clear();
       await NudgeService(store, smart).resync();
       expect(fake.wake.keys, NudgeIds.allWake);
+    });
+  });
+
+  group('system alarm (AlarmKit)', () {
+    test('wake time rings as a system alarm; heads-up and backup stay notifications', () async {
+      final fake = _Fake();
+      final alarm = _FakeAlarm();
+      final service = NudgeService(await openStore(), fake, alarm: alarm);
+      expect(await service.saveWakeSettings(on), WakeSaveResult.systemAlarm);
+      expect(alarm.asks, [true]);
+      expect(alarm.at!.label, '6:30 AM');
+      expect(alarm.title, contains('Good morning'));
+      expect(fake.wake.keys, [NudgeIds.wakeSoon, NudgeIds.wakeBackup]);
+    });
+
+    test('refused or failed: falls back to the notification chime', () async {
+      final fake = _Fake();
+      final alarm = _FakeAlarm()..allowed = false;
+      final service = NudgeService(await openStore(), fake, alarm: alarm);
+      expect(await service.saveWakeSettings(on), WakeSaveResult.exact);
+      expect(fake.wake.keys, NudgeIds.allWake);
+
+      alarm
+        ..allowed = true
+        ..accept = false;
+      expect(await service.saveWakeSettings(on), WakeSaveResult.exact);
+      expect(fake.wake.keys, NudgeIds.allWake);
+      expect(alarm.at, isNull);
+    });
+
+    test('turning off removes the system alarm; app start never prompts', () async {
+      final store = await openStore();
+      final fake = _Fake();
+      final alarm = _FakeAlarm();
+      final service = NudgeService(store, fake, alarm: alarm);
+      await service.saveWakeSettings(on);
+      alarm.asks.clear();
+
+      await NudgeService(store, fake, alarm: alarm).resync();
+      expect(alarm.asks, [false]);
+      expect(alarm.at, isNotNull);
+
+      expect(await service.saveWakeSettings(on.copyWith(enabled: false)), WakeSaveResult.off);
+      expect(alarm.at, isNull);
+      expect(fake.wake, isEmpty);
     });
   });
 }

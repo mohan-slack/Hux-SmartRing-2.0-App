@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="hux_widget_bg">#FF17121F</color>
+    <color name="hux_widget_ink">#FFF5F1FA</color>
+    <color name="hux_widget_muted">#FFA59DB8</color>
+    <color name="hux_widget_accent">#FFF567B5</color>
+</resources>

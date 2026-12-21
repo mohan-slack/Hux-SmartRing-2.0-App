@@ -1,4 +1,4 @@
-/// HUX plan library — six plans, each built on published research, in
+/// HUX plan library — seven plans, each built on published research or a plain habit, in
 /// HUX's own words and progressions (no copied programme content).
 ///
 /// 1. First Steps — gentle build to a 30-minute walk (WHO: 150 min/week).
@@ -12,6 +12,8 @@
 ///    Stamatakis et al. 2022, Nature Medicine, 25,241 non-exercisers).
 /// 6. Steady & Strong 60+ — strength, balance and walking, 3×/week,
 ///    inspired by the Otago programme (fewer falls in older adults).
+/// 7. Morning Sun Walk — 15 minutes outside soon after waking (daylight
+///    and the body clock; no number claimed).
 library;
 
 import 'plan_models.dart';
@@ -119,6 +121,149 @@ final _zeroTo5k = Plan(
   }),
 );
 
+final _fiveTo10k = Plan(
+  id: 'five_to_10k',
+  name: '5K to 10K',
+  tagline: 'From 30 minutes of running to about an hour in 8 weeks',
+  evidence: 'For after Zero to 5K. Three runs a week: two easy runs and one longer run that '
+      'grows a little each week, with every third or fourth week easier so the body can '
+      'catch up. Almost all of it at talking pace: if you can\'t speak in sentences, slow down.',
+  level: PlanLevel.advanced,
+  weeks: 8,
+  sessionsPerWeek: 3,
+  needsReadinessCheck: true,
+  sessions: [
+    for (var w = 1; w <= 8; w++)
+      for (var d = 1; d <= 3; d++)
+        Session(week: w, day: d, segments: [
+          _wu(),
+          Segment(SegmentKind.run, (d == 3 ? _fiveTo10kLong[w - 1] : _fiveTo10kEasy[w - 1]) * _m),
+          _cd(),
+        ]),
+  ],
+);
+
+/// Minutes of easy running per week (days 1–2), and the long run (day 3).
+/// Weeks 4 and 7 step back.
+const _fiveTo10kEasy = [30, 30, 35, 30, 35, 40, 35, 40];
+const _fiveTo10kLong = [35, 40, 45, 35, 50, 55, 45, 60];
+
+/// Plans where the main blocks are running (heat, air and repeat-week
+/// rules treat them as runs, not walks).
+const runPlanIds = {'zero_to_5k', 'five_to_10k'};
+
+Segment _pose(int seconds, String instruction) => Segment(SegmentKind.exercise, seconds, instruction: instruction);
+
+/// Plans made of yoga poses and breathing (the player says "Pose").
+const yogaPlanIds = {'morning_yoga_15', 'surya_namaskar', 'desk_yoga_10'};
+
+const _yogaSafety = 'Move slowly and only as far as is comfortable; never into pain. '
+    'If you are pregnant, have high blood pressure, glaucoma, a back or neck problem, or '
+    'had recent surgery, check with your doctor first. Stop if you feel dizzy.';
+
+final _morningYoga = Plan(
+  id: 'morning_yoga_15',
+  name: 'Morning Yoga 15',
+  tagline: 'Quiet standing and floor poses, 15 minutes, no jumps',
+  evidence: 'Gentle hatha yoga: standing poses, a few floor stretches and slow breathing. '
+      'Reviews of studies suggest regular yoga can ease back stiffness and help people feel '
+      'calmer and sleep a little better. HUX makes no number claims for it. Works in a saree '
+      'or kurta, on a mat or a folded bedsheet.',
+  level: PlanLevel.gentle,
+  weeks: 4,
+  sessionsPerWeek: 5,
+  safetyNote: _yogaSafety,
+  sessions: _weekly(4, 5, (w) {
+    final hold = w <= 2 ? 45 : 60;
+    return [
+      _pose(60, 'Tadasana: stand tall, feet together, arms by your sides. Breathe in and out slowly through your nose.'),
+      _pose(hold, 'Urdhva Hastasana: breathe in and raise both arms overhead, palms facing. Stretch up gently.'),
+      _pose(hold, 'Vrikshasana, right leg: place your left foot on your right calf or thigh, never the knee. Hold a wall if needed.'),
+      _pose(hold, 'Vrikshasana, left leg: now the right foot on your left calf or thigh. Keep breathing.'),
+      _pose(hold, 'Trikonasana, right side: feet wide, slide your right hand down your right leg, left arm up.'),
+      _pose(hold, 'Trikonasana, left side: slide your left hand down your left leg, right arm up.'),
+      _pose(90, 'Cat and cow, on hands and knees: breathe in and let the belly drop, breathe out and round the back. Slowly.'),
+      _pose(60, 'Balasana, child\'s pose: sit back on your heels, forehead down, arms resting. Breathe.'),
+      _pose(hold, 'Bhujangasana, cobra: lie on your front, hands under shoulders, lift the chest a little. Elbows soft.'),
+      _pose(60, 'Balasana again: rest back on your heels.'),
+      _pose(w <= 2 ? 180 : 240,
+          'Anulom Vilom: sit comfortably. Breathe in through the left nostril, out through the right, then back. Slow and easy.'),
+      _pose(180, 'Shavasana: lie on your back, arms loose, eyes closed. Just breathe.'),
+    ];
+  }),
+);
+
+final _suryaNamaskar = Plan(
+  id: 'surya_namaskar',
+  name: 'Surya Namaskar',
+  tagline: 'Slow sun salutations, from 3 rounds to 12 in 6 weeks',
+  evidence: 'Surya Namaskar links 12 positions, one breath each. Done slowly it warms the whole '
+      'body and builds strength and flexibility. HUX builds the rounds up week by week and keeps '
+      'the pace slow, about a minute a round. No number claims.',
+  level: PlanLevel.beginner,
+  weeks: 6,
+  sessionsPerWeek: 4,
+  needsReadinessCheck: true,
+  safetyNote: _yogaSafety,
+  sessions: _weekly(6, 4, (w) {
+    const rounds = [3, 4, 6, 8, 10, 12];
+    final n = rounds[w - 1];
+    return [
+      _pose(60, 'Get ready: stand at the front of your mat, feet together, palms together at your chest. Breathe.'),
+      for (var i = 1; i <= n; i++)
+        _pose(70, 'Round $i of $n: Surya Namaskar, one breath for each position. Slow and steady.'),
+      _pose(120, 'Shavasana: lie on your back and rest. Let your breathing settle.'),
+    ];
+  }),
+);
+
+final _deskYoga = Plan(
+  id: 'desk_yoga_10',
+  name: 'Desk Yoga 10',
+  tagline: 'Ten minutes in your chair for a stiff neck and back',
+  evidence: 'Chair-based stretches for people who sit all day: neck, shoulders, back and wrists, '
+      'with slow breathing. No mat, no changing clothes, quiet enough for an office.',
+  level: PlanLevel.gentle,
+  weeks: 4,
+  sessionsPerWeek: 5,
+  safetyNote: _yogaSafety,
+  sessions: _weekly(4, 5, (w) => [
+        _pose(60, 'Sit tall, feet flat, hands on your thighs. Breathe in for 4, out for 6.'),
+        _pose(40, 'Neck: slowly tip your right ear towards your right shoulder. Hold, then the left side.'),
+        _pose(40, 'Shoulder rolls: lift your shoulders up, back and down. Slowly, ten times.'),
+        _pose(45, 'Seated twist, right: hold the back of the chair and turn your chest to the right. Breathe.'),
+        _pose(45, 'Seated twist, left: turn your chest to the left.'),
+        _pose(45, 'Seated cat-cow: breathe in and lift the chest, breathe out and round the back.'),
+        _pose(40, 'Wrists: arm out, palm up, gently pull the fingers back with the other hand. Then the other arm.'),
+        _pose(45, 'Seated forward fold: feet wide, let your chest rest towards your knees, head heavy.'),
+        _pose(60, 'Close your eyes. Breathe in for 4, out for 6, ten times.'),
+      ]),
+);
+
+/// Calm, guided plans in the Mind tile (the player says "Wind-down");
+/// they never become Today's training session.
+const mindPlanIds = {'wind_down_10'};
+
+final _windDown = Plan(
+  id: 'wind_down_10',
+  name: 'Wind-down 10',
+  tagline: 'Ten quiet minutes before bed: breathing and letting the body go',
+  evidence: 'A short routine before bed: dim lights, slow breathing (in for 4, out for 6) and '
+      'relaxing the body part by part. A regular wind-down helps many people fall asleep more '
+      'easily. HUX makes no number claims for it.',
+  level: PlanLevel.gentle,
+  weeks: 4,
+  sessionsPerWeek: 7,
+  sessions: _weekly(4, 7, (w) => [
+        _pose(60, 'Dim the lights. After this, put your phone face down. Sit or lie comfortably.'),
+        _pose(120, 'Breathe in for 4, out for 6. Let each breath out be a little slower than the last.'),
+        _pose(120, 'Relax from the top: forehead, jaw, shoulders, arms, hands. Let each part go heavy.'),
+        _pose(120, 'Now the lower body: belly, hips, legs, feet. Heavy and warm.'),
+        _pose(60, 'Think of one good thing from today, however small.'),
+        _pose(120, 'Keep breathing slowly. When you are ready, sleep.'),
+      ]),
+);
+
 final _stairSnacks = Plan(
   id: 'stair_snacks',
   name: 'Stair Snacks',
@@ -163,7 +308,33 @@ final _steadyStrong = Plan(
   }),
 );
 
-final planLibrary = <Plan>[_firstSteps, _brisk100, _intervalWalk, _stairSnacks, _steadyStrong, _zeroTo5k];
+final _morningSun = Plan(
+  id: 'morning_sun_walk',
+  name: 'Morning Sun Walk',
+  tagline: '15 minutes outside within an hour of waking',
+  evidence: 'Morning daylight is the strongest signal that sets the body clock, which times '
+      'when you feel sleepy at night. HUX makes no number claim for this one: it is an '
+      'easy walk, outdoors, early.',
+  level: PlanLevel.gentle,
+  weeks: 4,
+  sessionsPerWeek: 5,
+  sessions: _weekly(4, 5, (w) => [const Segment(SegmentKind.walk, 15 * _m)]),
+);
+
+final planLibrary = <Plan>[
+  _firstSteps,
+  _brisk100,
+  _intervalWalk,
+  _morningSun,
+  _stairSnacks,
+  _steadyStrong,
+  _zeroTo5k,
+  _fiveTo10k,
+  _morningYoga,
+  _suryaNamaskar,
+  _deskYoga,
+  _windDown,
+];
 
 Plan? planById(String id) {
   for (final p in planLibrary) {

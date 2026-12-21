@@ -6,14 +6,20 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/nudges/battery_guide.dart';
 import '../core/nudges/notification_budget.dart';
+import '../core/nudges/notifier.dart';
+import '../core/nudges/nudge_planner.dart';
 import '../core/storage/health_store.dart';
 import '../theme/hux_tokens.dart';
 import '../widgets/hux/hux_kit.dart';
 
 class ReminderHealthScreen extends StatefulWidget {
   final HealthStore store;
-  const ReminderHealthScreen({super.key, required this.store});
+
+  /// The phone's notification system; null in widget tests.
+  final LocalNotifier? notifier;
+  const ReminderHealthScreen({super.key, required this.store, this.notifier});
 
   @override
   State<ReminderHealthScreen> createState() => _ReminderHealthScreenState();
@@ -21,6 +27,12 @@ class ReminderHealthScreen extends StatefulWidget {
 
 class _ReminderHealthScreenState extends State<ReminderHealthScreen> {
   ReminderHealth? _h;
+
+  /// Android: "Alarms & reminders" allowed (medicines on the minute).
+  bool? _onTime;
+
+  /// Android: phone maker, and whether battery optimisation is off for HUX.
+  (PhoneMaker, bool)? _battery;
 
   @override
   void initState() {
@@ -30,7 +42,37 @@ class _ReminderHealthScreenState extends State<ReminderHealthScreen> {
 
   Future<void> _load() async {
     final h = await BudgetNotifier.healthIn(widget.store);
-    if (mounted) setState(() => _h = h);
+    final onTime = Platform.isAndroid ? await widget.notifier?.canDeliverOnTime() : null;
+    final battery = widget.notifier == null ? null : await BatteryGuide.check();
+    if (mounted) {
+      setState(() {
+        _h = h;
+        _onTime = onTime;
+        _battery = battery;
+      });
+    }
+  }
+
+  Future<void> _allowOnTime() async {
+    final ok = await widget.notifier?.requestOnTime();
+    if (mounted) setState(() => _onTime = ok);
+  }
+
+  /// A real reminder in 10 seconds, through the same channel as medicines.
+  Future<void> _test() async {
+    final n = widget.notifier;
+    if (n == null) return;
+    await n.requestPermission();
+    await n.scheduleOnce(
+      id: NudgeIds.testReminder,
+      at: DateTime.now().add(const Duration(seconds: 10)),
+      title: 'HUX test reminder',
+      body: 'Reminders are reaching you. You can close this.',
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      content: Text('A test reminder will arrive in 10 seconds. Lock the phone to check it shows on the lock screen.'),
+    ));
   }
 
   Future<void> _clear() async {
@@ -93,12 +135,75 @@ class _ReminderHealthScreenState extends State<ReminderHealthScreen> {
                   const SizedBox(height: 12),
                   OutlinedButton(onPressed: _clear, child: const Text('Got it')),
                 ],
+                if (_onTime == false) ...[
+                  const SizedBox(height: 16),
+                  HuxTile(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Medicine reminders may arrive late',
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: huxInk)),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Android needs "Alarms & reminders" switched on for HUX to remind you on the minute. '
+                          'Without it, the phone can hold reminders back to save battery.',
+                          style: TextStyle(fontSize: 14, height: 1.4, color: huxMuted),
+                        ),
+                        const SizedBox(height: 8),
+                        FilledButton(onPressed: _allowOnTime, child: const Text('Allow on-time reminders')),
+                      ],
+                    ),
+                  ),
+                ],
+                if (_battery case (final maker, final free)) ...[
+                  const SizedBox(height: 16),
+                  HuxTile(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          free ? 'Battery saver: HUX is allowed to run' : 'Battery saver may stop your reminders',
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: huxInk),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'On ${BatteryGuide.brandName(maker)} phones, also check these (names can differ a little by version):',
+                          style: TextStyle(fontSize: 14, height: 1.4, color: huxMuted),
+                        ),
+                        const SizedBox(height: 6),
+                        for (final (i, step) in BatteryGuide.steps(maker).indexed)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Text('${i + 1}. $step', style: TextStyle(fontSize: 14, height: 1.4, color: huxInk)),
+                          ),
+                        if (!free) ...[
+                          const SizedBox(height: 6),
+                          FilledButton(
+                            onPressed: () async {
+                              await BatteryGuide.openSettings();
+                              await _load();
+                            },
+                            child: const Text('Open battery settings'),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+                if (widget.notifier != null) ...[
+                  const SizedBox(height: 16),
+                  OutlinedButton.icon(
+                    onPressed: _test,
+                    icon: const Icon(Icons.notifications_active_outlined),
+                    label: const Text('Send a test reminder'),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 Text(
                   Platform.isIOS
                       ? 'Not getting any reminders? Settings → Notifications → HUX → Allow Notifications.'
-                      : 'Not getting any reminders? Settings → Apps → HUX → Notifications, and turn off battery '
-                          'saving for HUX (some phones delay reminders otherwise).',
+                      : 'Not getting any reminders? Settings → Apps → HUX → Notifications → allow, and make sure '
+                          'the Medicines channel is on.',
                   style: TextStyle(fontSize: 13, height: 1.35, color: huxMuted),
                 ),
               ],

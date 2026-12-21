@@ -7,9 +7,16 @@
 /// Insights are honest comparisons, not claims: "on days you logged X
 /// you slept 40 min less", only with enough days on both sides, and
 /// always phrased as a pattern, never as cause or diagnosis.
+///
+/// Two guards against chance (the research: n-of-1 patterns need both):
+///  * At least 8 nights WITH the habit and 8 WITHOUT.
+///  * A shuffled-dates check: the same nights, with the habit labels
+///    shuffled 500 times. If a gap this big shows up in more than 1 in
+///    20 shuffles, it's likely chance and isn't shown.
 library;
 
 import 'dart:convert';
+import 'dart:math';
 
 import '../checkin/sleep_checkin.dart';
 import '../ring/ring_models.dart';
@@ -89,6 +96,10 @@ class JournalInsight {
   final int taggedNights;
   final int otherNights;
 
+  /// Share of shuffled-date runs with a gap at least this big (lower =
+  /// less likely chance). Always at most [JournalInsights.maxShuffleShare].
+  final double shuffleShare;
+
   /// The sentence shown to the user.
   final String text;
 
@@ -99,6 +110,7 @@ class JournalInsight {
     required this.taggedNights,
     required this.otherNights,
     required this.text,
+    this.shuffleShare = 0,
   });
 
   /// For sorting: how big the effect is, on a shared scale.
@@ -108,7 +120,12 @@ class JournalInsight {
 
 class JournalInsights {
   /// Need at least this many nights WITH and WITHOUT a tag.
-  static const minNightsEachSide = 3;
+  static const minNightsEachSide = 8;
+
+  /// Shuffled-dates check: runs, and the largest share of runs allowed to
+  /// show a gap as big as the real one.
+  static const shuffles = 500;
+  static const maxShuffleShare = 0.05;
 
   /// Differences smaller than these are noise, not worth showing.
   static const minSleepDiffMinutes = 15;
@@ -143,36 +160,36 @@ class JournalInsights {
       final without = loggedDays.where((d) => !entries[d]!.contains(tag)).toList();
       if (withTag.length < minNightsEachSide || without.length < minNightsEachSide) continue;
 
-      double? avgSleep(List<DateTime> days) {
-        final v = [
-          for (final d in days)
-            if (byNight[d]!.segments.isNotEmpty) byNight[d]!.totalSleep.inMinutes.toDouble(),
-        ];
-        return v.length < minNightsEachSide ? null : v.reduce((a, b) => a + b) / v.length;
-      }
-
-      double? avgHrv(List<DateTime> days) {
-        final v = [
-          for (final d in days)
-            if (byNight[d]!.avgHrvMs != null) byNight[d]!.avgHrvMs!.toDouble(),
-        ];
-        return v.length < minNightsEachSide ? null : v.reduce((a, b) => a + b) / v.length;
-      }
-
-      final sleepWith = avgSleep(withTag);
-      final sleepWithout = avgSleep(without);
-      final hrvWith = avgHrv(withTag);
-      final hrvWithout = avgHrv(without);
+      List<double> sleepOf(List<DateTime> days) => [
+            for (final d in days)
+              if (byNight[d]!.segments.isNotEmpty) byNight[d]!.totalSleep.inMinutes.toDouble(),
+          ];
+      List<double> hrvOf(List<DateTime> days) => [
+            for (final d in days)
+              if (byNight[d]!.avgHrvMs != null) byNight[d]!.avgHrvMs!.toDouble(),
+          ];
 
       int? sleepDiff;
-      if (sleepWith != null && sleepWithout != null) {
-        final d = (sleepWith - sleepWithout).round();
-        if (d.abs() >= minSleepDiffMinutes) sleepDiff = d;
-      }
       double? hrvDiff;
-      if (hrvWith != null && hrvWithout != null && hrvWithout > 0) {
-        final d = (hrvWith - hrvWithout) / hrvWithout;
-        if (d.abs() >= minHrvDiffPct) hrvDiff = d;
+      var share = 0.0;
+
+      final sw = sleepOf(withTag), so = sleepOf(without);
+      if (sw.length >= minNightsEachSide && so.length >= minNightsEachSide) {
+        final d = (_mean(sw) - _mean(so)).round();
+        final p = shuffleShareOf(sw, so, seed: tag.index * 2);
+        if (d.abs() >= minSleepDiffMinutes && p <= maxShuffleShare) {
+          sleepDiff = d;
+          share = p;
+        }
+      }
+      final hw = hrvOf(withTag), ho = hrvOf(without);
+      if (hw.length >= minNightsEachSide && ho.length >= minNightsEachSide && _mean(ho) > 0) {
+        final d = (_mean(hw) - _mean(ho)) / _mean(ho);
+        final p = shuffleShareOf(hw, ho, seed: tag.index * 2 + 1);
+        if (d.abs() >= minHrvDiffPct && p <= maxShuffleShare) {
+          hrvDiff = d;
+          share = max(share, p);
+        }
       }
       if (sleepDiff == null && hrvDiff == null) continue;
 
@@ -182,7 +199,8 @@ class JournalInsights {
         hrvDiffPct: hrvDiff,
         taggedNights: withTag.length,
         otherNights: without.length,
-        text: _sentence(tag, sleepDiff, hrvDiff, withTag.length),
+        shuffleShare: share,
+        text: _sentence(tag, sleepDiff, hrvDiff, withTag.length, without.length),
       ));
     }
 
@@ -190,7 +208,26 @@ class JournalInsights {
     return insights.take(maxInsights).toList();
   }
 
-  static String _sentence(JournalTag tag, int? sleepDiff, double? hrvDiff, int nights) {
+  static double _mean(List<double> v) => v.reduce((a, b) => a + b) / v.length;
+
+  /// Shuffled-dates check: how often a random split of the same nights
+  /// into groups of the same sizes shows a gap at least as big as the
+  /// real one. Seeded, so the answer is the same every time.
+  static double shuffleShareOf(List<double> withTag, List<double> without, {int seed = 0}) {
+    final real = (_mean(withTag) - _mean(without)).abs();
+    final all = [...withTag, ...without];
+    final n = withTag.length;
+    final rng = Random(seed);
+    var asBig = 0;
+    for (var i = 0; i < shuffles; i++) {
+      all.shuffle(rng);
+      final a = all.sublist(0, n), b = all.sublist(n);
+      if ((_mean(a) - _mean(b)).abs() >= real - 1e-9) asBig++;
+    }
+    return (asBig + 1) / (shuffles + 1);
+  }
+
+  static String _sentence(JournalTag tag, int? sleepDiff, double? hrvDiff, int nights, int others) {
     final parts = <String>[];
     if (sleepDiff != null) {
       parts.add(sleepDiff < 0
@@ -204,7 +241,8 @@ class JournalInsights {
           : 'recovered $pct% better (HRV)');
     }
     return 'On days with ${tag.phrase}, you ${parts.join(' and ')} '
-        'than on other days ($nights nights).';
+        'than on other days ($nights nights with it, $others without). '
+        'A pattern in your nights, not proof of cause.';
   }
 }
 

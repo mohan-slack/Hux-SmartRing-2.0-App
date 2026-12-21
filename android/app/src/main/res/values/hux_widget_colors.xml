@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="hux_widget_bg">#FFF6F3FA</color>
+    <color name="hux_widget_ink">#FF1B1530</color>
+    <color name="hux_widget_muted">#FF6B6480</color>
+    <color name="hux_widget_accent">#FFC93B86</color>
+    <string name="hux_widget_description">Charge and today\'s session</string>
+</resources>

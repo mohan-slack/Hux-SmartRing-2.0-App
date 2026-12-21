@@ -106,7 +106,7 @@ class EnvironmentService {
 
   Future<Outlooks> outlooks(IndiaCity c, {DateTime? now}) async {
     Future<(Map<String, Object?>, Map<String, Object?>)> get(bool paid) async => (
-          await _fetch(_uri('api.open-meteo.com', '/v1/forecast', c, 'temperature_2m,apparent_temperature', paid: paid)),
+          await _fetch(_uri('api.open-meteo.com', '/v1/forecast', c, 'temperature_2m,apparent_temperature,precipitation,precipitation_probability', paid: paid)),
           await _fetch(_uri('air-quality-api.open-meteo.com', '/v1/air-quality', c, 'pm2_5,pm10', paid: paid)),
         );
 
@@ -182,6 +182,8 @@ class EnvironmentService {
     final wTimes = times(weather);
     final temp = series(weather, 'temperature_2m');
     final feels = series(weather, 'apparent_temperature');
+    final rain = series(weather, 'precipitation');
+    final rainChance = series(weather, 'precipitation_probability');
     final aIndex = <String, int>{for (final (i, t) in times(air).indexed) t: i};
     final pm25 = series(air, 'pm2_5');
     final pm10 = series(air, 'pm10');
@@ -197,6 +199,8 @@ class EnvironmentService {
         time: time,
         tempC: at(temp, i),
         feelsC: at(feels, i),
+        rainMm: at(rain, i),
+        rainChance: at(rainChance, i),
         pm25: at(pm25, ai),
         pm10: at(pm10, ai),
       ));

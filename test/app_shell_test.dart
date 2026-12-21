@@ -115,7 +115,7 @@ void main() {
 
     await tapTab(tester, 'Plans');
     expect(find.text('DEMO — simulated health data'), findsOneWidget);
-    expect(find.text('Walk & run'), findsOneWidget);
+    expect(find.text('Walking'), findsOneWidget);
 
     await tapTab(tester, 'Coach');
     expect(find.text('DEMO — simulated health data'), findsOneWidget);

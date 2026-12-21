@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/checkin/sleep_checkin.dart';
+import '../core/coach/card_ledger.dart';
 import '../core/coach/coach_nudges.dart';
 import '../core/coach/coach_service.dart';
 import '../core/food/nutrients.dart' show MealTypeLabel;
@@ -20,6 +21,7 @@ import '../core/water/water_log.dart';
 import '../core/share/summary_text.dart';
 import '../widgets/weight_card.dart';
 import '../widgets/whatsapp_share.dart';
+import '../widgets/source_chip.dart';
 import '../core/home/home_insights.dart';
 import '../core/meaning/daily_readout.dart';
 import '../core/meaning/day_plan.dart';
@@ -34,8 +36,12 @@ import '../core/modes/mode.dart';
 import '../core/modes/mode_service.dart';
 import '../core/profile/feature_catalog.dart';
 import '../core/profile/profile_service.dart';
+import '../core/ring/health_sources.dart' show HealthKind;
 import '../core/ring/ring_models.dart';
+import '../core/ring/value_source.dart';
+import '../core/plans/today_verdict.dart';
 import '../core/storage/health_store.dart';
+import '../core/vault/vault_models.dart' show DoseSlot;
 import '../core/sync/sync_service.dart';
 import '../theme/hux_glass.dart';
 import '../theme/hux_motion.dart';
@@ -121,8 +127,24 @@ class TodayScreen extends StatefulWidget {
   /// "Coach noticed" card: open the right coach with the question ready.
   final ValueChanged<CoachNudge>? onCoachNudge;
 
+  /// "Did you take your Morning medicines?" → Yes ticks that dose time.
+  final Future<void> Function(DoseSlot slot)? onTickMissedDose;
+
+  /// Tap on a source chip ("From Oura"): open Data sources.
+  final VoidCallback? onOpenSources;
+
+  /// Start the session in Today's verdict; null hides the verdict card.
+  final ValueChanged<TodaySession>? onStartToday;
+
+  /// "Adjust plans to my Charge" switch in Why this?.
+  final ValueChanged<bool>? onVerdictUseCharge;
+  final ValueChanged<bool>? onVerdictUseCalendar;
+
   /// "Not now" on that card (hidden for a few days).
-  final ValueChanged<CoachNudge>? onHideCoachNudge;
+  final void Function(CoachNudge nudge, DismissReason reason)? onHideCoachNudge;
+
+  /// A card's own action was used (e.g. Log breakfast): counts as accepted.
+  final ValueChanged<CoachNudge>? onUsedCoachNudge;
 
   /// Called after each readout load (e.g. to re-plan tonight's reminders).
   final ValueChanged<DailyReadout>? onReadout;
@@ -155,6 +177,12 @@ class TodayScreen extends StatefulWidget {
     this.onOpenCycle,
     this.onCoachNudge,
     this.onHideCoachNudge,
+    this.onUsedCoachNudge,
+    this.onTickMissedDose,
+    this.onOpenSources,
+    this.onStartToday,
+    this.onVerdictUseCharge,
+    this.onVerdictUseCalendar,
     this.morningCheckIn = false,
     this.onReadout,
   });
@@ -424,6 +452,14 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
     });
   }
 
+  /// Re-reads only the Home extras (after ticking a dose on Home).
+  Future<void> _refreshExtras() async {
+    try {
+      final extras = await widget.extrasLoader?.call() ?? HomeExtras.empty;
+      if (mounted) setState(() => _extras = extras);
+    } catch (_) {}
+  }
+
   /// Pull-to-refresh: sync, then reload. A sync failure here doesn't
   /// blank out an already-visible readout — it just says so quietly.
   Future<void> _refresh() async {
@@ -515,6 +551,17 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
             onOpenCycle: widget.onOpenCycle,
             onCoachNudge: widget.onCoachNudge,
             onHideCoachNudge: widget.onHideCoachNudge,
+            onUsedCoachNudge: widget.onUsedCoachNudge,
+            onTickMissedDose: widget.onTickMissedDose == null
+                ? null
+                : (slot) async {
+                    await widget.onTickMissedDose!(slot);
+                    await _refreshExtras();
+                  },
+            onOpenSources: widget.onOpenSources,
+            onStartToday: widget.onStartToday,
+            onVerdictUseCharge: widget.onVerdictUseCharge,
+            onVerdictUseCalendar: widget.onVerdictUseCalendar,
             connectCard: _healthSkipped ? _ConnectHealthTile(onConnect: _connectHealth) : null,
             shareCard: _extras.water == null
                 ? null
@@ -755,7 +802,15 @@ class _ReadoutBody extends StatelessWidget {
   final VoidCallback? onOpenJourney;
   final VoidCallback? onOpenCycle;
   final ValueChanged<CoachNudge>? onCoachNudge;
-  final ValueChanged<CoachNudge>? onHideCoachNudge;
+  final void Function(CoachNudge nudge, DismissReason reason)? onHideCoachNudge;
+
+  /// A card's own action was used (e.g. Log breakfast): counts as accepted.
+  final ValueChanged<CoachNudge>? onUsedCoachNudge;
+  final Future<void> Function(DoseSlot slot)? onTickMissedDose;
+  final VoidCallback? onOpenSources;
+  final ValueChanged<TodaySession>? onStartToday;
+  final ValueChanged<bool>? onVerdictUseCharge;
+  final ValueChanged<bool>? onVerdictUseCalendar;
   final Widget? checkInCard;
   final Widget? connectCard;
   final Widget? waterCard;
@@ -782,6 +837,12 @@ class _ReadoutBody extends StatelessWidget {
     this.onOpenCycle,
     this.onCoachNudge,
     this.onHideCoachNudge,
+    this.onUsedCoachNudge,
+    this.onTickMissedDose,
+    this.onOpenSources,
+    this.onStartToday,
+    this.onVerdictUseCharge,
+    this.onVerdictUseCalendar,
     this.checkInCard,
     this.connectCard,
     this.waterCard,
@@ -797,6 +858,7 @@ class _ReadoutBody extends StatelessWidget {
         insights: extras.insights,
         lastNight: lastNight,
         heartRateBpm: heartRateBpm,
+        sources: extras.sources,
       );
 
   @override
@@ -853,7 +915,53 @@ class _ReadoutBody extends StatelessWidget {
           onSleep: () => _open(FeatureId.sleepRegularity),
           onEffort: () => _open(FeatureId.effortTarget),
         ))),
+        if (onStartToday != null) ...[
+          gap,
+          pad(HuxEntrance(
+            index: 1,
+            child: _VerdictTile(
+              verdict: TodayPlanner.build(
+                charge: readout.charge,
+                training: extras.training,
+                now: now,
+                useCharge: extras.verdictUsesCharge,
+                busy: extras.busyToday,
+                conditions: extras.conditions,
+              ),
+              useCharge: extras.verdictUsesCharge,
+              calendarOn: extras.calendarOn,
+              onStart: onStartToday!,
+              onUseCharge: onVerdictUseCharge,
+              onUseCalendar: onVerdictUseCalendar,
+            ),
+          )),
+        ],
         if (checkInCard != null) ...[gap, pad(HuxEntrance(index: 1, child: checkInCard!))],
+        if (extras.missedDose case final m? when onTickMissedDose != null) ...[
+          gap,
+          pad(HuxEntrance(
+            index: 1,
+            child: HuxTile(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Did you take your ${m.slot.label.toLowerCase()} medicines?',
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: huxInk)),
+                  const SizedBox(height: 2),
+                  Text('${m.count} due at ${m.time}', style: TextStyle(fontSize: 14, color: huxMuted)),
+                  const SizedBox(height: 10),
+                  Row(children: [
+                    FilledButton(onPressed: () => onTickMissedDose!(m.slot), child: const Text('Yes, taken')),
+                    const SizedBox(width: 8),
+                    if (onOpenFeature != null)
+                      TextButton(onPressed: () => _open(FeatureId.medicineReminders), child: const Text('Open')),
+                  ]),
+                ],
+              ),
+            ),
+          )),
+        ],
         if (connectCard != null) ...[gap, pad(connectCard!)],
         if (next != null) ...[gap, pad(HuxEntrance(index: 1, child: next))],
         if (extras.coachNudge != null && onCoachNudge != null) ...[
@@ -863,8 +971,11 @@ class _ReadoutBody extends StatelessWidget {
             child: _CoachNoticedCard(
               nudge: extras.coachNudge!,
               onAsk: () => onCoachNudge!(extras.coachNudge!),
-              onLogMeal: () => _open(FeatureId.proteinGap),
-              onHide: onHideCoachNudge == null ? null : () => onHideCoachNudge!(extras.coachNudge!),
+              onLogMeal: () {
+                onUsedCoachNudge?.call(extras.coachNudge!);
+                _open(FeatureId.proteinGap);
+              },
+              onHide: onHideCoachNudge == null ? null : (reason) => onHideCoachNudge!(extras.coachNudge!, reason),
             ),
           )),
         ],
@@ -893,6 +1004,8 @@ class _ReadoutBody extends StatelessWidget {
             goal: plan?.bedtime?.sleepGoal ?? const Duration(hours: 8),
             targetBed: plan?.bedtime?.bedtime.toLocal(),
             onTap: () => _open(FeatureId.sleepRegularity),
+            source: extras.sources.of(HealthKind.sleep),
+            onSource: onOpenSources,
           ))),
         ],
         gap,
@@ -901,7 +1014,13 @@ class _ReadoutBody extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: _StepsTile(steps: plan?.steps, byHour: insights.stepsByHour, distanceM: extras.distanceTodayM)),
+              Expanded(child: _StepsTile(
+                steps: plan?.steps,
+                byHour: insights.stepsByHour,
+                distanceM: extras.distanceTodayM,
+                source: extras.sources.of(HealthKind.steps),
+                onSource: onOpenSources,
+              )),
               const SizedBox(width: 12),
               Expanded(
                 child: food == null
@@ -928,6 +1047,8 @@ class _ReadoutBody extends StatelessWidget {
               hrvMs: lastNight?.avgHrvMs,
               stress: readout.stressIndex,
               onTap: () => _why(context),
+              source: extras.sources.of(HealthKind.heartRate),
+              onSource: onOpenSources,
             ),
           )),
         ],
@@ -1326,6 +1447,8 @@ class _HeartTile extends StatefulWidget {
   final int? hrvMs;
   final int? stress;
   final VoidCallback onTap;
+  final ValueSource? source;
+  final VoidCallback? onSource;
 
   const _HeartTile({
     required this.bpm,
@@ -1335,6 +1458,8 @@ class _HeartTile extends StatefulWidget {
     required this.hrvMs,
     required this.stress,
     required this.onTap,
+    this.source,
+    this.onSource,
   });
 
   @override
@@ -1489,6 +1614,10 @@ class _HeartTileState extends State<_HeartTile> with SingleTickerProviderStateMi
                 ],
               ),
             ],
+            if (widget.source != null) ...[
+              const SizedBox(height: 6),
+              SourceChip(widget.source, onTap: widget.onSource),
+            ],
           ],
         ),
       ),
@@ -1619,14 +1748,209 @@ class _HeroStat extends StatelessWidget {
   }
 }
 
+/// Today's verdict: how hard to go, and the one session to do.
+class _VerdictTile extends StatelessWidget {
+  final TodayVerdict verdict;
+  final bool useCharge;
+  final ValueChanged<TodaySession> onStart;
+  final ValueChanged<bool>? onUseCharge;
+  final bool calendarOn;
+  final ValueChanged<bool>? onUseCalendar;
+
+  const _VerdictTile({
+    required this.verdict,
+    required this.onStart,
+    this.useCharge = true,
+    this.onUseCharge,
+    this.calendarOn = false,
+    this.onUseCalendar,
+  });
+
+  void _why(BuildContext context) => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (c) => SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(HuxSpacing.lg, 0, HuxSpacing.lg, HuxSpacing.lg),
+            child: _WhySheet(
+              verdict: verdict,
+              useCharge: useCharge,
+              onUseCharge: onUseCharge == null
+                  ? null
+                  : (v) {
+                      Navigator.pop(c);
+                      onUseCharge!(v);
+                    },
+              calendarOn: calendarOn,
+              onUseCalendar: onUseCalendar == null
+                  ? null
+                  : (v) {
+                      Navigator.pop(c);
+                      onUseCalendar!(v);
+                    },
+            ),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final s = verdict.session;
+    final button = switch (s.kind) {
+      TodayKind.gym => 'Start',
+      TodayKind.walkPlan => 'Start walk',
+      TodayKind.easyWalk => 'Walk',
+      TodayKind.startSomething => 'See plans',
+      TodayKind.done => null,
+    };
+    return HuxTile(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          HuxTileLabel('Today',
+              trailing: TextButton(
+                onPressed: () => _why(context),
+                style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                child: const Text('Why this?'),
+              )),
+          Text(verdict.headline, style: huxDisplay(22)),
+          Text(verdict.reason, style: TextStyle(fontSize: 14, color: huxMuted)),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(s.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: huxInk)),
+                        ),
+                        if (s.light) ...[const SizedBox(width: 6), const HuxStatChip('Light', tone: HuxTone.watch)],
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(s.detail, style: TextStyle(fontSize: 14, height: 1.35, color: huxInk)),
+                    if (verdict.conditionNote case final note?) ...[
+                      const SizedBox(height: 4),
+                      Text(note, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: huxMuted)),
+                    ],
+                    if (verdict.slotNote case final note?) ...[
+                      const SizedBox(height: 4),
+                      Text(note, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: huxMuted)),
+                    ],
+                  ],
+                ),
+              ),
+              if (button != null) ...[
+                const SizedBox(width: 10),
+                FilledButton(onPressed: () => onStart(s), child: Text(button)),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Why this?: every input the verdict used, where it came from, the rule
+/// that picked the session, and the switch to stop using Charge for plans.
+class _WhySheet extends StatelessWidget {
+  final TodayVerdict verdict;
+  final bool useCharge;
+  final ValueChanged<bool>? onUseCharge;
+
+  final bool calendarOn;
+  final ValueChanged<bool>? onUseCalendar;
+
+  const _WhySheet({
+    required this.verdict,
+    required this.useCharge,
+    this.onUseCharge,
+    this.calendarOn = false,
+    this.onUseCalendar,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Why this?', style: huxDisplay(22)),
+        const SizedBox(height: 4),
+        Text(verdict.rule, style: TextStyle(fontSize: 15, height: 1.35, color: huxInk)),
+        const SizedBox(height: 12),
+        for (final w in verdict.why)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 110,
+                  child: Text(w.label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: huxInk)),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(w.value, style: TextStyle(fontSize: 14, color: huxInk)),
+                      Text(w.source, style: TextStyle(fontSize: 12, height: 1.3, color: huxMuted)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (onUseCharge != null)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: useCharge,
+            onChanged: onUseCharge,
+            title: const Text('Adjust plans to my Charge'),
+            subtitle: const Text('Off: your plan runs as written, never lighter or swapped.'),
+          ),
+        if (onUseCalendar != null)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: calendarOn,
+            onChanged: onUseCalendar,
+            title: const Text('Find a free time in my calendar'),
+            subtitle: const Text('Reads only when you are busy, never event names. Stays on this phone.'),
+          ),
+        Text('HUX suggests; you decide. Nothing changes until you tap Start.',
+            style: TextStyle(fontSize: 12, color: huxMuted)),
+      ],
+    );
+  }
+}
+
 class _LastNightTile extends StatelessWidget {
   final SleepSession night;
   final Duration goal;
   final DateTime? targetBed;
   final VoidCallback onTap;
   final SleepDebt? debt;
+  final ValueSource? source;
+  final VoidCallback? onSource;
 
-  const _LastNightTile({required this.night, required this.goal, required this.targetBed, required this.onTap, this.debt});
+  const _LastNightTile({
+    required this.night,
+    required this.goal,
+    required this.targetBed,
+    required this.onTap,
+    this.debt,
+    this.source,
+    this.onSource,
+  });
 
   static String _hm(Duration d) => '${d.inHours}h ${(d.inMinutes % 60).toString().padLeft(2, '0')}';
 
@@ -1666,6 +1990,10 @@ class _LastNightTile extends StatelessWidget {
             const SizedBox(height: 12),
             Wrap(spacing: 6, runSpacing: 6, children: [for (final c in chips) HuxStatChip(c)]),
           ],
+          if (source != null) ...[
+            const SizedBox(height: 8),
+            Align(alignment: Alignment.centerLeft, child: SourceChip(source, onTap: onSource)),
+          ],
         ],
       ),
     );
@@ -1678,14 +2006,17 @@ class _StepsTile extends StatelessWidget {
 
   /// Today's walking distance in metres (from the health app), if any.
   final double? distanceM;
+  final ValueSource? source;
+  final VoidCallback? onSource;
 
-  const _StepsTile({required this.steps, required this.byHour, this.distanceM});
+  const _StepsTile({required this.steps, required this.byHour, this.distanceM, this.source, this.onSource});
 
   @override
   Widget build(BuildContext context) {
     final s = steps;
-    return HuxTile(
-      semanticLabel: s == null ? 'Steps not available yet' : 'Steps ${s.today} of ${s.target}',
+    final from = source == null ? '' : '. ${source!.detail}';
+    final tile = HuxTile(
+      semanticLabel: (s == null ? 'Steps not available yet' : 'Steps ${s.today} of ${s.target}') + from,
       child: ExcludeSemantics(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1707,10 +2038,12 @@ class _StepsTile extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 14, color: huxMuted)),
+            if (source != null) SourceChip(source, onTap: onSource),
           ],
         ),
       ),
     );
+    return tile;
   }
 }
 
@@ -1957,7 +2290,7 @@ class _CoachNoticedCard extends StatelessWidget {
   final CoachNudge nudge;
   final VoidCallback onAsk;
   final VoidCallback onLogMeal;
-  final VoidCallback? onHide;
+  final ValueChanged<DismissReason>? onHide;
 
   const _CoachNoticedCard({required this.nudge, required this.onAsk, required this.onLogMeal, this.onHide});
 
@@ -1999,11 +2332,14 @@ class _CoachNoticedCard extends StatelessWidget {
                   ),
                 ),
                 if (onHide != null)
-                  IconButton(
-                    tooltip: 'Not now',
-                    visualDensity: VisualDensity.compact,
-                    onPressed: onHide,
+                  // Why it's dismissed changes what HUX does next (card_ledger.dart).
+                  PopupMenuButton<DismissReason>(
+                    tooltip: 'Dismiss',
                     icon: Icon(Icons.close_rounded, size: 20, color: huxMuted),
+                    onSelected: onHide,
+                    itemBuilder: (_) => [
+                      for (final r in DismissReason.values) PopupMenuItem(value: r, child: Text(r.label)),
+                    ],
                   ),
               ],
             ),

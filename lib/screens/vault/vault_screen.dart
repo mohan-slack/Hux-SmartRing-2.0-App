@@ -2,13 +2,18 @@
 /// reports; medicine reminders; lab trends. Encrypted on the phone.
 library;
 
+import 'dart:io' show Platform;
+
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/intel/records_ask.dart';
 import '../../core/journeys/journey_service.dart';
 import '../../core/storage/health_store.dart';
+import '../../core/vault/daily_life.dart';
 import '../../core/vault/doc_reader.dart';
 import '../../core/vault/doc_scanner.dart';
 import '../../core/vault/incoming_files.dart';
+import '../../core/nudges/notifier.dart';
 import '../../core/vault/lab_parser.dart';
 import '../../core/vault/med_schedule.dart';
 import '../../core/vault/vault_models.dart';
@@ -16,6 +21,7 @@ import '../../core/vault/vault_service.dart';
 import '../../theme/hux_page.dart';
 import '../../theme/hux_tokens.dart';
 import '../../widgets/hux/hux_kit.dart';
+import 'ask_records_screen.dart';
 import 'cabinet_screen.dart';
 import 'doctor_summary_sheet.dart';
 import 'recovery_screen.dart';
@@ -147,6 +153,7 @@ class _VaultScreenState extends State<VaultScreen> {
       _loading = false;
     });
     if (_incoming != null) WidgetsBinding.instance.addPostFrameCallback((_) => _takeIncoming());
+    _checkOnTime(data);
   }
 
   Future<void> _turnOn() async {
@@ -181,6 +188,22 @@ class _VaultScreenState extends State<VaultScreen> {
           ),
         ),
       );
+
+  /// Android: medicines have reminders on but "Alarms & reminders" is off,
+  /// so they may arrive late. Shown as a banner over Today's medicines.
+  bool _remindersLate = false;
+
+  Future<void> _checkOnTime(VaultData data) async {
+    if (!Platform.isAndroid || !data.medicines.any((m) => m.remind)) return;
+    final ok = await LocalNotifier().canDeliverOnTime();
+    if (mounted && _remindersLate == ok) setState(() => _remindersLate = !ok);
+  }
+
+  Future<void> _allowOnTime() async {
+    final ok = await LocalNotifier().requestOnTime();
+    if (ok) await widget.vault.syncReminders(); // re-set them as exact
+    if (mounted) setState(() => _remindersLate = !ok);
+  }
 
   /// The shared file, once; cleared when it has been handled.
   late String? _incoming = widget.incomingPath;
@@ -318,6 +341,8 @@ class _VaultScreenState extends State<VaultScreen> {
       appBar: AppBar(
         title: const Text('Health Records'),
         actions: [
+          if (askRecordsEnabled && _consent != null && !_locked)
+            IconButton(tooltip: 'Ask your records', onPressed: _ask, icon: const Icon(Icons.manage_search_rounded)),
           if (_consent != null && !_locked)
             IconButton(tooltip: 'Settings', onPressed: _settings, icon: const Icon(Icons.tune_rounded)),
         ],
@@ -492,6 +517,24 @@ class _VaultScreenState extends State<VaultScreen> {
     );
   }
 
+  /// "Ask your records" (developer switch HUX_ASK_RECORDS for now).
+  Future<void> _ask() async {
+    final store = _person == null ? widget.store : null;
+    final who = _all.person(_person);
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => AskRecordsScreen(
+        whose: who == null ? 'Your records' : "${who.name}'s records",
+        ask: RecordsAsk(
+          tools: RecordsTools(_data),
+          now: _now,
+          daysBefore: store == null
+              ? null
+              : (date) async => (await DailyLife.beforeTests(store, [date])).firstOrNull,
+        ),
+      ),
+    ));
+  }
+
   Widget _home() {
     final text = Theme.of(context).textTheme;
     final now = _now();
@@ -604,6 +647,25 @@ class _VaultScreenState extends State<VaultScreen> {
               ],
             ),
           ),
+          if (_remindersLate)
+            Padding(
+              padding: const EdgeInsets.only(top: HuxSpacing.md),
+              child: HuxCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Medicine reminders may arrive late', style: TextStyle(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Switch on "Alarms & reminders" for HUX so doses are reminded on the minute.',
+                      style: TextStyle(color: HuxColors.mutedText),
+                    ),
+                    const SizedBox(height: 8),
+                    FilledButton(onPressed: _allowOnTime, child: const Text('Allow on-time reminders')),
+                  ],
+                ),
+              ),
+            ),
           if (today.isNotEmpty) ...[
             const VaultSectionTitle("Today's medicines"),
             HuxCard(

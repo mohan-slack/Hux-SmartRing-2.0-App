@@ -258,8 +258,10 @@ class _BedBodyState extends State<_BedBody> {
     final r = await save(next);
     if (!mounted) return;
     setState(() {
-      _wake = next.copyWith(enabled: r == WakeSaveResult.exact || r == WakeSaveResult.approximate);
+      _wake = next.copyWith(
+          enabled: r == WakeSaveResult.systemAlarm || r == WakeSaveResult.exact || r == WakeSaveResult.approximate);
       _wakeNote = switch (r) {
+        WakeSaveResult.systemAlarm => 'Set for ${next.at.label}, every day. It rings like a clock alarm, even on silent.',
         WakeSaveResult.exact => 'Set for ${next.at.label}, every day.',
         WakeSaveResult.approximate =>
           'Set for ${next.at.label}. Your phone may ring it a few minutes late — allow "Alarms & reminders" for HUX in Settings to make it exact.',
@@ -388,8 +390,9 @@ class _BedBodyState extends State<_BedBody> {
                 ],
                 const SizedBox(height: 8),
                 Text(
-                  'It rings as a notification: silent mode or Do Not Disturb can mute it. '
-                  'Keep your phone\'s own alarm for mornings you can\'t miss.',
+                  'On iPhone with iOS 26 or later it rings as a real alarm, even on silent. '
+                  'Elsewhere it rings as a notification: silent mode or Do Not Disturb can mute it — '
+                  'keep your phone\'s own alarm for mornings you can\'t miss.',
                   style: TextStyle(fontSize: 12, height: 1.35, color: huxMuted),
                 ),
               ],

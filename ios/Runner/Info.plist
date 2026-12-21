@@ -120,6 +120,14 @@
 		<string>HUX uses the microphone only while you say what you ate, to log your meal. No audio is kept.</string>
 		<key>NSSpeechRecognitionUsageDescription</key>
 		<string>HUX turns what you say into a meal entry using Apple's speech recognition. No audio is kept by HUX.</string>
+		<key>NSLocationWhenInUseUsageDescription</key>
+		<string>During a run, HUX uses GPS to show your distance and pace. It keeps only the totals, never your route, and only while the run screen is open.</string>
+		<key>NSCalendarsFullAccessUsageDescription</key>
+		<string>HUX looks only at when you are busy today to suggest a free time for your walk or workout. It never reads event names, and nothing leaves your iPhone.</string>
+		<key>NSCalendarsUsageDescription</key>
+		<string>HUX looks only at when you are busy today to suggest a free time for your walk or workout. It never reads event names, and nothing leaves your iPhone.</string>
+		<key>NSAlarmKitUsageDescription</key>
+		<string>HUX rings your wake alarm at the time you set, even when your iPhone is on silent.</string>
 		<key>NSCameraUsageDescription</key>
 		<string>HUX uses the camera only when you choose to photograph a meal (to estimate protein and calories) scan a health document into your Health Vault, or use the Vault mirror and recovery check-ins. Live camera is never recorded; swelling photos are saved only when you take one, encrypted on this phone. The face swelling scan uses the Face ID camera on your phone and keeps only three measurements; your face data is never stored or sent.</string>
 		<key>NSPhotoLibraryUsageDescription</key>

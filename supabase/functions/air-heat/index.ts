@@ -80,7 +80,7 @@ Deno.serve(async (req) => {
   const key = Deno.env.get("OPEN_METEO_API_KEY")?.trim() || undefined;
   try {
     const [weather, air] = await Promise.all([
-      getJson(endpoint("api.open-meteo.com", "/v1/forecast", la, lo, "temperature_2m,apparent_temperature", key)),
+      getJson(endpoint("api.open-meteo.com", "/v1/forecast", la, lo, "temperature_2m,apparent_temperature,precipitation,precipitation_probability", key)),
       getJson(endpoint("air-quality-api.open-meteo.com", "/v1/air-quality", la, lo, "pm2_5,pm10", key)),
     ]);
     const out = { weather, air };

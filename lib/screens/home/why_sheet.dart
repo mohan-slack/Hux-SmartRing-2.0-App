@@ -3,6 +3,8 @@
 /// the full explanation folded away at the bottom.
 library;
 
+import '../../core/ring/health_sources.dart' show HealthKind;
+import '../../core/ring/value_source.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../theme/hux_fonts.dart';
 
@@ -18,6 +20,7 @@ Future<void> showWhySheet(
   required HomeInsights insights,
   SleepSession? lastNight,
   double? heartRateBpm,
+  SourceLabels sources = SourceLabels.empty,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -34,6 +37,7 @@ Future<void> showWhySheet(
         insights: insights,
         lastNight: lastNight,
         heartRateBpm: heartRateBpm,
+        sources: sources,
         controller: scroll,
       ),
     ),
@@ -47,6 +51,9 @@ class WhySheetBody extends StatelessWidget {
   final double? heartRateBpm;
   final ScrollController? controller;
 
+  /// Where sleep and heart data came from ("From Oura", "Demo data").
+  final SourceLabels sources;
+
   const WhySheetBody({
     super.key,
     required this.readout,
@@ -54,6 +61,7 @@ class WhySheetBody extends StatelessWidget {
     this.lastNight,
     this.heartRateBpm,
     this.controller,
+    this.sources = SourceLabels.empty,
   });
 
   static const _stressHigh = 50;
@@ -67,7 +75,8 @@ class WhySheetBody extends StatelessWidget {
       ('Heart rate', heartRateBpm == null ? '—' : '${heartRateBpm!.round()} bpm'),
       if (lastNight?.avgHrvMs != null) ('Night HRV', '${lastNight!.avgHrvMs} ms'),
       if (stress != null) ('Stress', '$stress · est. ${stress > _stressHigh ? 'high' : 'calm'}'),
-      ('Active cal', readout.activeEnergyKcal == null ? '—' : '${readout.activeEnergyKcal} kcal'),
+      // Wrist calorie counts are rough (27–93% error vs lab tests), so a range.
+      ('Active cal', readout.activeEnergyKcal == null ? '—' : calorieRange(readout.activeEnergyKcal!)),
       if (lastNight?.minSpo2Percent != null) ('Min SpO2', '${lastNight!.minSpo2Percent}%'),
       if (lastNight?.avgRespiratoryRateBrpm != null) ('Breathing', '${lastNight!.avgRespiratoryRateBrpm!.round()}/min'),
     ];
@@ -87,12 +96,30 @@ class WhySheetBody extends StatelessWidget {
                   Text(charge == null ? 'Still learning' : 'Why $charge?',
                       style: huxSora(textStyle: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: huxInk))),
                   Text('vs your own last 14 days', style: TextStyle(fontSize: 15, color: huxMuted)),
+                  if (readout.charge?.confidence case final c?)
+                    Text(c.label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: huxMuted)),
                 ],
               ),
             ),
           ],
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 12),
+        // The biggest reason first, in words (the research: say what moved it).
+        if (readout.charge?.reason case final reason?) ...[
+          Text(reason, style: TextStyle(fontSize: 16, height: 1.35, fontWeight: FontWeight.w600, color: huxInk)),
+          const SizedBox(height: 6),
+        ],
+        if (readout.charge case final ch? when ch.morningCharge != null && ch.value != null && ch.morningCharge != ch.value)
+          Text('Morning Charge ${ch.morningCharge}; the day has used ${ch.morningCharge! - ch.value!} since.',
+              style: TextStyle(fontSize: 14, color: huxMuted)),
+        for (final s in [
+          ('Sleep', sources.of(HealthKind.sleep)),
+          ('Heart', sources.of(HealthKind.heartRate)),
+          ('HRV', sources.of(HealthKind.hrv)),
+        ])
+          if (s.$2 != null)
+            Text('${s.$1}: ${s.$2!.label.replaceFirst('From ', 'from ')}', style: TextStyle(fontSize: 13, color: huxMuted)),
+        const SizedBox(height: 16),
         if (insights.why.isNotEmpty) ...[
           for (final f in insights.why) _FactorRow(f),
           Padding(
@@ -165,7 +192,7 @@ class WhySheetBody extends StatelessWidget {
           const SizedBox(height: 20),
         ],
         if (readout.charge?.confidence case final c? when c.reasons.isNotEmpty) ...[
-          Text(c.label, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: huxInk)),
+          Text('Why ${c.label.toLowerCase()}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: huxInk)),
           const SizedBox(height: 4),
           for (final r in c.reasons)
             Padding(
@@ -184,10 +211,9 @@ class WhySheetBody extends StatelessWidget {
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: huxInk)),
             children: [
               Text(readout.meaning, style: const TextStyle(fontSize: 15, height: 1.45, color: Color(0xFF3A3646))),
-              if (readout.charge?.reason != null) ...[
-                const SizedBox(height: 8),
-                Text(readout.charge!.reason!, style: TextStyle(fontSize: 14, color: huxMuted)),
-              ],
+              const SizedBox(height: 8),
+              Text("HUX explains how you're doing against your own usual. It doesn't diagnose.",
+                  style: TextStyle(fontSize: 13, color: huxMuted)),
             ],
           ),
         ),
@@ -272,4 +298,13 @@ class _MiniTile extends StatelessWidget {
           ],
         ),
       );
+}
+
+/// "about 250–400 kcal": a ±25% band rounded to 10, because wrist
+/// estimates of calories burned are rough.
+String calorieRange(int kcal) {
+  if (kcal <= 0) return '0 kcal';
+  int r10(double x) => (x / 10).round() * 10;
+  final lo = r10(kcal * 0.75), hi = r10(kcal * 1.25);
+  return lo == hi ? 'about $lo kcal' : 'about $lo–$hi kcal';
 }

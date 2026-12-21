@@ -5,9 +5,16 @@
 library;
 
 import '../checkin/sleep_checkin.dart';
+import '../calendar/free_busy.dart';
+import '../coach/card_ledger.dart';
+import '../modes/mode.dart';
 import '../coach/coach_nudges.dart';
 import '../ring/health_sources.dart';
+import '../ring/value_source.dart';
+import '../gym/gym_log.dart';
+import '../plans/today_verdict.dart';
 import '../environment/environment_service.dart';
+import '../environment/india_aqi.dart';
 import '../environment/outlook.dart';
 import '../food/food_log_service.dart';
 import '../journal/journal.dart';
@@ -32,6 +39,15 @@ import '../vault/vault_service.dart';
 import '../trends/night_row.dart';
 
 enum AgendaKind { air, walk, plan, journal, medicine }
+
+/// A dose time that passed (30+ min ago) with its medicines not ticked.
+/// No names: Home only says "Morning medicines".
+class MissedDose {
+  final DoseSlot slot;
+  final int count;
+  final String time;
+  const MissedDose(this.slot, this.count, this.time);
+}
 
 class AgendaEntry {
   /// Minutes since local midnight (for ordering and "past" styling).
@@ -106,6 +122,28 @@ class HomeExtras {
   /// Water glasses today and the goal (null = Home has no water tile).
   final WaterToday? water;
 
+  /// The latest missed dose time today, for "Did you take…?" on Home.
+  final MissedDose? missedDose;
+
+  /// Where each number came from ("From Oura", "Demo data").
+  final SourceLabels sources;
+
+  /// The gym split and walk plan the user follows, for Today's verdict.
+  final TrainingContext training;
+
+  /// "Adjust plans to my Charge" (the user's switch in Why this?).
+  final bool verdictUsesCharge;
+
+  /// "Find a free time in my calendar" (off by default).
+  final bool calendarOn;
+
+  /// Heat, air and a fast today, for Today's verdict.
+  final TodayConditions conditions;
+
+  /// Today's busy times, only when [calendarOn] and access is granted.
+  /// Kept in memory for the verdict; never stored.
+  final List<BusyBlock>? busyToday;
+
   const HomeExtras({
     this.agenda = const [],
     this.food,
@@ -118,6 +156,13 @@ class HomeExtras {
     this.sleepDebt,
     this.distanceTodayM,
     this.water,
+    this.missedDose,
+    this.sources = SourceLabels.empty,
+    this.training = TrainingContext.none,
+    this.verdictUsesCharge = true,
+    this.calendarOn = false,
+    this.busyToday,
+    this.conditions = TodayConditions.none,
   });
 
   static const empty = HomeExtras();
@@ -135,7 +180,13 @@ class HomeExtrasLoader {
 
   /// Health Records: today's dose times from confirmed prescriptions.
   final VaultService? vault;
+
+  /// Demo mode: every source chip says "Demo data".
+  final bool demo;
   final DateTime Function() now;
+
+  /// The phone's calendar (busy times only). Demo mode uses fixed times.
+  final CalendarAccess calendar;
 
   HomeExtrasLoader({
     required this.store,
@@ -147,14 +198,16 @@ class HomeExtrasLoader {
     this.journeys,
     this.cycle,
     this.vault,
+    this.demo = false,
+    this.calendar = const NoCalendar(),
     DateTime Function()? now,
   }) : now = now ?? DateTime.now;
 
-  Future<double?> _distanceToday(DateTime at) async {
+  Future<HealthSourceReport> _sourceReport() async {
     try {
-      return (await HealthSourcesStore(store).load()).distanceOn(at.toLocal());
+      return await HealthSourcesStore(store).load();
     } catch (_) {
-      return null;
+      return HealthSourceReport.empty;
     }
   }
 
@@ -166,7 +219,12 @@ class HomeExtrasLoader {
   Future<HomeExtras> load() async {
     final at = now();
     final agenda = <AgendaEntry>[];
+    MissedDose? missed;
     var heat = HeatLevel.none;
+    var airPoor = false;
+    WalkWindow? bestWalk;
+    var rain = RainLevel.none;
+    var wetHours = const <int>{};
 
     // Best time to walk (air & heat), when a city is set.
     try {
@@ -182,6 +240,10 @@ class HomeExtrasLoader {
           _airCache = (at: at, city: city.name, outlooks: o);
         }
         heat = o.today.heat;
+        airPoor = o.today.aqiCategory?.moveIndoors ?? false;
+        bestWalk = o.today.bestWalk;
+        rain = o.today.rain;
+        wetHours = o.today.wetHours;
         final walk = o.today.bestWalk;
         if (walk != null) {
           agenda.add(AgendaEntry(
@@ -282,6 +344,10 @@ class HomeExtrasLoader {
           final t = MedSchedule.timeFor(e.key, beforeFood: e.value.any((m) => m.food == FoodTiming.before));
           final done = e.value.every((m) => data.isTaken(m, e.key, at));
           final n = e.value.length;
+          final nowMin = at.hour * 60 + at.minute;
+          if (!done && t.minutesOfDay + 30 <= nowMin && (missed == null || e.key.index > missed.slot.index)) {
+            missed = MissedDose(e.key, n, _clock(t.minutesOfDay));
+          }
           agenda.add(AgendaEntry(
             minuteOfDay: t.minutesOfDay,
             time: _clock(t.minutesOfDay),
@@ -397,6 +463,16 @@ class HomeExtrasLoader {
         proteinGoalG: f == null ? 0 : await f.proteinGoal(),
         hidden: await CoachNudgeStore(store, now: now).hidden(),
       );
+      // Daily cap, cooldown, muted and switched-off types (card_ledger.dart).
+      final ledger = CardLedger(store, now: now);
+      final n = nudge;
+      if (n != null) {
+        if (await ledger.canShow(n.id)) {
+          await ledger.shown(n.id);
+        } else {
+          nudge = null;
+        }
+      }
     } catch (_) {
       // Optional.
     }
@@ -411,11 +487,47 @@ class HomeExtrasLoader {
       // Optional.
     }
 
+    final report = await _sourceReport();
+    var training = TrainingContext.none;
+    try {
+      training = await TrainingContext.load(gym: GymLog(store), plans: plans);
+    } catch (_) {
+      // Home still shows the rest.
+    }
+    FastingConfig? fast;
+    try {
+      final f = await store.loadFastingState();
+      if (f != null && f.isActiveOn(at)) fast = f;
+    } catch (_) {
+      // Optional.
+    }
+    var calendarOn = false;
+    List<BusyBlock>? busy;
+    try {
+      calendarOn = await CalendarPrefs.on(store);
+      if (calendarOn) {
+        final cal = demo ? DemoCalendar(now: now) : calendar;
+        if (await cal.ready()) {
+          final day = DateTime(at.year, at.month, at.day);
+          busy = await cal.busy(day, day.add(const Duration(days: 1)));
+        }
+      }
+    } catch (_) {
+      // The verdict works without it.
+    }
     return HomeExtras(
+        calendarOn: calendarOn,
+        busyToday: busy,
+        conditions: TodayConditions(
+            heat: heat, airPoor: airPoor, bestWalk: bestWalk, fast: fast, rain: rain, wetHours: wetHours),
+        training: training,
+        verdictUsesCharge: await VerdictPrefs.useCharge(store),
+        sources: demo ? SourceLabels.demoData : SourceLabels.fromReport(report),
+        missedDose: missed,
         water: water,
         coachNudge: nudge,
         sleepDebt: debt,
-        distanceTodayM: await _distanceToday(at),
+        distanceTodayM: report.distanceOn(at.toLocal()),
         agenda: agenda,
         food: food,
         sleep7: sleep7,

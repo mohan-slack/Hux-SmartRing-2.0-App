@@ -112,7 +112,8 @@ class _JournalScreenState extends State<JournalScreen> {
         ('More', Icons.more_horiz_rounded, HuxColors.accentPink,
             [for (final t in JournalTag.values) if (!grouped.contains(t)) t]),
     ];
-    final progress = (_loggedDays / 14).clamp(0.0, 1.0);
+    // 8 nights with a habit and 8 without: about 16 logged days.
+    final progress = (_loggedDays / 16).clamp(0.0, 1.0);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Daily journal')),
@@ -176,12 +177,13 @@ class _JournalScreenState extends State<JournalScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _loggedDays < 7
-                              ? 'Log for about 2 weeks and HUX will show what chai, '
+                          _loggedDays < 16
+                              ? 'Log for about 3 weeks and HUX will show what chai, '
                                   'late dinners and more do to YOUR sleep. '
                                   '$_loggedDays day${_loggedDays == 1 ? '' : 's'} logged so far.'
-                              : 'No clear patterns yet — keep logging. Patterns '
-                                  'appear when a habit shows up on at least 3 nights.',
+                              : 'No clear patterns yet — keep logging. A pattern shows '
+                                  'only with 8 nights with a habit and 8 without, and '
+                                  'only if it holds up when the dates are shuffled.',
                           style: text.bodyMedium,
                         ),
                         const SizedBox(height: HuxSpacing.md),

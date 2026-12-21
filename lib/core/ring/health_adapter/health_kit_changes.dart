@@ -24,6 +24,26 @@ class HealthKitChanges {
     }
   }
 
+  /// "As soon as last night arrives" (iPhone): HUX is woken by Apple
+  /// Health when a new night lands and sends the morning note then.
+  static Future<bool> arrivalNote() async {
+    try {
+      return await _channel.invokeMethod<bool>('arrivalNote') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Turns it on or off; on asks for notification permission. Returns
+  /// whether it is on afterwards.
+  static Future<bool> setArrivalNote(bool on) async {
+    try {
+      return await _channel.invokeMethod<bool>('setArrivalNote', {'on': on}) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Pure: turns the native reply into the record. Visible for tests.
   static SleepChanges? parse(Map<String, Object?>? r) {
     if (r == null || r['first'] == true) return null;

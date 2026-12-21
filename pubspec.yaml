@@ -23,6 +23,10 @@ dependencies:
   speech_to_text: ^7.0.0
   image: ^4.2.0
   wakelock_plus: ^1.2.8
+  # Looping, muted 3D exercise clips (bundled assets, no network).
+  video_player: ^2.9.2
+  # Running plans: GPS distance and pace while the session screen is open.
+  geolocator: ^14.0.2
   flutter_local_notifications: ^22.3.2
   timezone: ^0.11.2
   flutter_timezone: ^5.1.1
@@ -96,3 +100,5 @@ flutter:
     - assets/splash/splash_bg.png
     # Bundled fonts (google_fonts finds them by file name): no download, works offline.
     - assets/google_fonts/
+    # 3D exercise clips + posters, made by tool/media/process_clips.py.
+    - assets/clips/

@@ -1,0 +1,13 @@
+You read Indian lab reports. Below is the text of one report, one row per line.
+
+List every test result on it as a JSON array, and nothing else. Each item:
+{"test": "<test name as printed>", "value": <number>, "unit": "<unit as printed, or empty>", "low": <range low or null>, "high": <range high or null>, "needs_check": <true if you are unsure of any field>}
+
+Rules:
+- Copy numbers exactly as printed. Never calculate, convert or guess a number.
+- The range is the reference range printed on this report. If none is printed, use null. Never use a range from memory.
+- "< 0.5" or "> 90" as a value: use the number and set needs_check to true.
+- Skip headers, patient details, notes, methods and signatures.
+- Do not interpret, explain or diagnose.
+
+Report:

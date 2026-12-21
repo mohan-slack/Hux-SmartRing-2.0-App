@@ -34,3 +34,9 @@ android/app/google-services.json
 .preview_tmp/
 .env.mock
 _to_delete/
+
+# Lab test bench: real (de-identified) reports, never commit
+bench_data/
+
+# Python bytecode from tool/ scripts
+__pycache__/

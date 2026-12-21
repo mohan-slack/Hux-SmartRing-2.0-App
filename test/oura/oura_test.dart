@@ -1,6 +1,7 @@
 /// Oura connect: PKCE, the sign-in flow, token refresh, and merging Oura
 /// sleep periods into stored nights. No network: everything is faked.
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hux_app/core/oura/oura_auth.dart';
@@ -205,6 +206,47 @@ void main() {
     final back = await store.sleepSessionsBetween(DateTime.utc(2026, 11, 30), now);
     expect(back.single.avgHrvMs, 61);
     expect(back.single.hrvSource, 'oura-api');
+    expect((await OuraStatus.load(store))!.state, OuraState.ok);
     await store.close();
+  });
+
+  group('sync status (Data sources line, no health data)', () {
+    Future<(SqliteHealthStore, OuraSync)> setUpSync(Future<(int, String)> Function(Uri, String) fetch) async {
+      sqfliteFfiInit();
+      final store = await SqliteHealthStore.open(inMemoryDatabasePath, factory: databaseFactoryFfi);
+      await store.deleteAllData();
+      final tokens = _MemTokens()..t = OuraTokens('A1', 'R1', now.add(const Duration(days: 1)));
+      final auth = OuraAuth(
+        clientId: 'CID',
+        redirectUri: 'r',
+        invoke: (_, _) async => {'access_token': 'A2', 'refresh_token': 'R2', 'expires_in': 86400},
+        store: tokens,
+        browser: (_, _) async => '',
+        now: () => now,
+      );
+      return (store, OuraSync(auth: auth, store: store, now: () => now, fetch: fetch));
+    }
+
+    test('403: Oura refuses this account (membership)', () async {
+      final (store, sync) = await setUpSync((_, _) async => (403, ''));
+      expect(await sync.run(), 0);
+      expect((await OuraStatus.load(store))!.state, OuraState.noAccess);
+      expect(OuraStatus.message(OuraState.noAccess), contains('Oura Membership'));
+      await store.close();
+    });
+
+    test('401 even after a refresh: connect again', () async {
+      final (store, sync) = await setUpSync((_, _) async => (401, ''));
+      expect(await sync.run(), 0);
+      expect((await OuraStatus.load(store))!.state, OuraState.reconnect);
+      await store.close();
+    });
+
+    test('no network: tries again later, nothing thrown', () async {
+      final (store, sync) = await setUpSync((_, _) async => throw const SocketException('offline'));
+      expect(await sync.run(), 0);
+      expect((await OuraStatus.load(store))!.state, OuraState.unavailable);
+      await store.close();
+    });
   });
 }

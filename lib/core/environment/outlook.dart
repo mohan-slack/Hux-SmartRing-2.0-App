@@ -22,7 +22,38 @@ class HourPoint {
   final double? feelsC;
   final double? pm25;
   final double? pm10;
-  const HourPoint({required this.time, this.tempC, this.feelsC, this.pm25, this.pm10});
+
+  /// Rain in the hour (mm) and its chance (%), when the forecast has them.
+  final double? rainMm;
+  final double? rainChance;
+
+  const HourPoint({
+    required this.time,
+    this.tempC,
+    this.feelsC,
+    this.pm25,
+    this.pm10,
+    this.rainMm,
+    this.rainChance,
+  });
+
+  /// Likely wet: rain forecast, or a good chance of it.
+  bool get wet => (rainMm ?? 0) >= 0.5 || (rainChance ?? 0) >= 60;
+}
+
+/// Rain over the waking day (6 AM to 9 PM).
+enum RainLevel {
+  none,
+
+  /// Some wet hours: go out in the dry ones.
+  showers,
+
+  /// Wet most of the day (half the waking hours or more), as in monsoon.
+  rainyDay,
+}
+
+extension RainLevelText on RainLevel {
+  bool get any => this != RainLevel.none;
 }
 
 class WalkWindow {
@@ -40,6 +71,10 @@ class DayOutlook {
   final HeatLevel heat;
   final WalkWindow? bestWalk;
 
+  /// Rain today, and the waking hours (6 to 20) likely to be wet.
+  final RainLevel rain;
+  final Set<int> wetHours;
+
   /// The one-line advice shown to the user.
   final String advice;
 
@@ -52,6 +87,8 @@ class DayOutlook {
     required this.heat,
     required this.bestWalk,
     required this.advice,
+    this.rain = RainLevel.none,
+    this.wetHours = const {},
   });
 
   /// Worth a morning alert: air Poor or worse, or any heat caution.
@@ -118,12 +155,21 @@ class OutlookCalculator {
     final maxFeels = max(mine.map((h) => h.feelsC));
     final heat = heatLevel(maxTemp, maxFeels, terrain);
 
+    final waking = [for (final h in mine) if (h.time.hour >= 6 && h.time.hour <= 20) h];
+    final wetHours = {for (final h in waking) if (h.wet) h.time.hour};
+    final rain = wetHours.isEmpty
+        ? RainLevel.none
+        : waking.isNotEmpty && wetHours.length * 2 >= waking.length
+            ? RainLevel.rainyDay
+            : RainLevel.showers;
+
     // Best walk: cleanest air among cool-enough morning/evening hours.
     HourPoint? best;
     for (final h in mine) {
       final hr = h.time.hour;
       if (!morningHours.contains(hr) && !eveningHours.contains(hr)) continue;
       if (h.feelsC != null && h.feelsC! > walkMaxFeelsC) continue;
+      if (h.wet) continue;
       if (best == null || (h.pm25 ?? 999) < (best.pm25 ?? 999)) best = h;
     }
     final window = best == null ? null : WalkWindow(best.time.hour, _hourLabel(best.time.hour));
@@ -136,7 +182,9 @@ class OutlookCalculator {
       maxFeelsC: maxFeels,
       heat: heat,
       bestWalk: window,
-      advice: _advice(category, heat, window),
+      advice: _advice(category, heat, window, rain),
+      rain: rain,
+      wetHours: wetHours,
     );
   }
 
@@ -146,8 +194,9 @@ class OutlookCalculator {
     return '${fmt(h)}–${fmt(h + 1)} $ampm';
   }
 
-  static String _advice(AqiCategory? aqi, HeatLevel heat, WalkWindow? walk) {
+  static String _advice(AqiCategory? aqi, HeatLevel heat, WalkWindow? walk, [RainLevel rain = RainLevel.none]) {
     final parts = <String>[];
+    if (rain == RainLevel.rainyDay) parts.add('Rain most of the day: plan to move indoors');
     switch (heat) {
       case HeatLevel.severe:
       case HeatLevel.heatwave:

@@ -78,10 +78,10 @@ void main() {
   });
 
   group('JournalInsights', () {
-    test('late dinners -> less sleep, shown with night counts', () {
+    test('late dinners -> less sleep, shown with night counts on both sides', () {
       final entries = <DateTime, Set<JournalTag>>{};
       final sessions = <SleepSession>[];
-      for (var d = 1; d <= 8; d++) {
+      for (var d = 1; d <= 18; d++) {
         final isLate = d.isEven;
         entries[day(d)] = isLate ? {JournalTag.lateDinner} : {JournalTag.yoga};
         sessions.add(nightOf(day(d), isLate ? 380 : 430));
@@ -93,14 +93,16 @@ void main() {
       expect(lateInsight.sleepDiffMinutes, -50);
       expect(lateInsight.text, contains('dinner after 10 PM'));
       expect(lateInsight.text, contains('50 min less'));
-      expect(lateInsight.text, contains('4 nights'));
+      expect(lateInsight.text, contains('9 nights with it, 9 without'));
+      expect(lateInsight.text, contains('not proof of cause'));
+      expect(lateInsight.shuffleShare, lessThanOrEqualTo(JournalInsights.maxShuffleShare));
     });
 
     test('HRV differences are reported as percentages', () {
       final entries = <DateTime, Set<JournalTag>>{};
       final sessions = <SleepSession>[];
-      for (var d = 1; d <= 8; d++) {
-        final drank = d <= 4;
+      for (var d = 1; d <= 16; d++) {
+        final drank = d <= 8;
         entries[day(d)] = drank ? {JournalTag.alcohol} : {JournalTag.walkAfterMeal};
         sessions.add(nightOf(day(d), 420, hrv: drank ? 40 : 50));
       }
@@ -110,21 +112,14 @@ void main() {
       expect(alcohol.text, contains('20% less'));
     });
 
-    test('too few nights on either side -> no insight (never from 1-2 days)', () {
-      final entries = {
-        day(1): {JournalTag.sweets},
-        day(2): {JournalTag.sweets},
-        day(3): {JournalTag.yoga},
-        day(4): {JournalTag.yoga},
-        day(5): {JournalTag.yoga},
-      };
-      final sessions = [
-        nightOf(day(1), 300),
-        nightOf(day(2), 300),
-        nightOf(day(3), 480),
-        nightOf(day(4), 480),
-        nightOf(day(5), 480),
-      ];
+    test('fewer than 8 nights on either side -> no insight, however big the gap', () {
+      final entries = <DateTime, Set<JournalTag>>{};
+      final sessions = <SleepSession>[];
+      for (var d = 1; d <= 20; d++) {
+        final sweets = d <= 7; // 7 with, 13 without
+        entries[day(d)] = sweets ? {JournalTag.sweets} : {JournalTag.yoga};
+        sessions.add(nightOf(day(d), sweets ? 300 : 480));
+      }
       final insights = JournalInsights.compute(entries: entries, sessions: sessions, utcOffset: ist);
       expect(insights.where((i) => i.tag == JournalTag.sweets), isEmpty);
     });
@@ -132,7 +127,7 @@ void main() {
     test('small differences are treated as noise', () {
       final entries = <DateTime, Set<JournalTag>>{};
       final sessions = <SleepSession>[];
-      for (var d = 1; d <= 8; d++) {
+      for (var d = 1; d <= 16; d++) {
         entries[day(d)] = d.isEven ? {JournalTag.chai3plus} : {JournalTag.yoga};
         sessions.add(nightOf(day(d), d.isEven ? 420 : 425));
       }
@@ -140,15 +135,38 @@ void main() {
       expect(insights, isEmpty);
     });
 
+    test('a big average gap from one odd night fails the shuffled-dates check', () {
+      final entries = <DateTime, Set<JournalTag>>{};
+      final sessions = <SleepSession>[];
+      // Same sleep every night, except one 2-hour night that happens to
+      // fall on a chai day. The average gap is ~37 min, but shuffling the
+      // dates gives a gap that big about half the time: chance.
+      for (var d = 1; d <= 16; d++) {
+        final chai = d.isEven;
+        entries[day(d)] = chai ? {JournalTag.chai3plus} : {JournalTag.yoga};
+        sessions.add(nightOf(day(d), d == 2 ? 120 : 420));
+      }
+      final insights = JournalInsights.compute(entries: entries, sessions: sessions, utcOffset: ist);
+      expect(insights.where((i) => i.tag == JournalTag.chai3plus), isEmpty);
+    });
+
+    test('shuffled-dates share is near 1 for no real gap and small for a clean one', () {
+      expect(JournalInsights.shuffleShareOf(List.filled(8, 420.0), List.filled(8, 420.0)), 1.0);
+      expect(
+        JournalInsights.shuffleShareOf(List.filled(8, 380.0), List.filled(8, 430.0)),
+        lessThan(0.01),
+      );
+    });
+
     test('days without any journal entry are not counted as "other" days', () {
       final entries = <DateTime, Set<JournalTag>>{};
       final sessions = <SleepSession>[];
-      for (var d = 1; d <= 3; d++) {
+      for (var d = 1; d <= 8; d++) {
         entries[day(d)] = {JournalTag.travel};
         sessions.add(nightOf(day(d), 360));
       }
       // 10 un-logged nights: must NOT become the comparison group.
-      for (var d = 4; d <= 13; d++) {
+      for (var d = 9; d <= 18; d++) {
         sessions.add(nightOf(day(d), 480));
       }
       final insights = JournalInsights.compute(entries: entries, sessions: sessions, utcOffset: ist);
@@ -159,7 +177,7 @@ void main() {
       final entries = <DateTime, Set<JournalTag>>{};
       final sessions = <SleepSession>[];
       // Odd days: four habits + short sleep; even days: none + long sleep.
-      for (var d = 1; d <= 10; d++) {
+      for (var d = 1; d <= 18; d++) {
         final rough = d.isOdd;
         entries[day(d)] = rough
             ? {JournalTag.lateDinner, JournalTag.sweets, JournalTag.screenInBed, JournalTag.coffeeLate}

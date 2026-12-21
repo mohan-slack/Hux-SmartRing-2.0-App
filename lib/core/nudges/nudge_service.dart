@@ -9,6 +9,7 @@ import 'notifier.dart';
 import 'nudge_planner.dart';
 import 'sit_planner.dart';
 import 'smart_notifier.dart';
+import 'system_alarm.dart';
 import 'wake_alarm.dart';
 
 class NudgeService {
@@ -27,13 +28,18 @@ class NudgeService {
 
   final SitPlanner _sitPlanner;
 
+  /// Real wake alarm (AlarmKit on iOS 26+); none elsewhere.
+  final SystemAlarm _alarm;
+
   NudgeService(
     this._store,
     this._notifier, {
     NudgePlanner planner = const NudgePlanner(),
     SitPlanner sitPlanner = const SitPlanner(),
+    SystemAlarm alarm = const NoSystemAlarm(),
   })  : _planner = planner,
-        _sitPlanner = sitPlanner;
+        _sitPlanner = sitPlanner,
+        _alarm = alarm;
 
   /// Removes every scheduled HUX reminder from the phone (walk, sit,
   /// air & heat). Used by "Delete my data" / "Delete account".
@@ -147,6 +153,23 @@ class NudgeService {
     ));
   }
 
+  // ---- coach note ---------------------------------------------------------
+
+  /// The morning after a finished session: one short note (replaces the
+  /// previous one), at the briefing time or 7:30. Silent if notifications
+  /// are off. No health numbers in it.
+  Future<void> scheduleCoachNote({required String title, required String body, DateTime? now}) async {
+    try {
+      final b = await briefingSettings();
+      final at = now ?? DateTime.now();
+      final tomorrow = DateTime(at.year, at.month, at.day + 1, b.at.hour, b.at.minute);
+      await _notifier.cancel(NudgeIds.coachNote);
+      await _notifier.scheduleOnce(id: NudgeIds.coachNote, at: tomorrow, title: title, body: body);
+    } catch (_) {
+      // A bonus; never block finishing a session.
+    }
+  }
+
   // ---- journeys ---------------------------------------------------------
 
   /// Replaces the journey reminders with [nudges] (max 3). Turning any on
@@ -201,19 +224,32 @@ class NudgeService {
     var settings = s;
     if (settings.enabled && !await _notifier.requestPermission()) settings = settings.copyWith(enabled: false);
     await _store.writeSetting(_wakeKey, jsonEncode(settings.toJson()));
-    final exact = await _applyWake(settings);
+    final how = await _applyWake(settings, ask: true);
     if (!settings.enabled) return s.enabled ? WakeSaveResult.refused : WakeSaveResult.off;
-    return exact ? WakeSaveResult.exact : WakeSaveResult.approximate;
+    return how;
   }
 
-  /// True when every chime is on-the-minute.
-  Future<bool> _applyWake(WakeAlarmSettings s) async {
+  /// Schedules [s]. With a system alarm (iOS 26+, allowed) the wake-time
+  /// chime is a real alarm and the heads-up and backup stay notifications;
+  /// otherwise all three are notifications. [ask] may show the system
+  /// alarm permission prompt (only when the user saves, never at start).
+  Future<WakeSaveResult> _applyWake(WakeAlarmSettings s, {bool ask = false}) async {
     for (final id in NudgeIds.allWake) {
       await _notifier.cancel(id);
     }
+    await _alarm.cancelAll();
+    if (!s.enabled) return WakeSaveResult.off;
+
+    var system = false;
+    if (await _alarm.ready(ask: ask)) {
+      final main = s.nudges().firstWhere((w) => w.nudge.id == NudgeIds.wakeNow).nudge;
+      system = await _alarm.scheduleDaily(s.at, main.title);
+    }
+
     var exact = true;
     final n = _notifier;
     for (final w in s.nudges()) {
+      if (system && w.nudge.id == NudgeIds.wakeNow) continue;
       if (n is WakeNotifier) {
         final ok = await (n as WakeNotifier).scheduleWake(w.nudge, chime: w.chime);
         if (w.chime && !ok) exact = false;
@@ -222,7 +258,8 @@ class NudgeService {
         exact = false;
       }
     }
-    return exact;
+    if (system) return WakeSaveResult.systemAlarm;
+    return exact ? WakeSaveResult.exact : WakeSaveResult.approximate;
   }
 
   static const _eveningKey = 'evening_timing_on';

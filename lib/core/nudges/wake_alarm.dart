@@ -1,9 +1,10 @@
 /// Gentle wake alarm: a quiet heads-up 10 minutes before, a soft rising
 /// chime at your wake time, and one backup 5 minutes later.
 ///
-/// It is delivered as a notification, so a phone on silent or Do Not
-/// Disturb can mute it — the UI says so, and to keep the phone's own
-/// alarm for must-wake mornings.
+/// On iOS 26+ (when allowed) the wake-time chime is a real system alarm
+/// (AlarmKit, see system_alarm.dart) that rings through Silent and Focus.
+/// Elsewhere it is a notification, so silent mode or Do Not Disturb can
+/// mute it — the UI says so.
 ///
 /// Pure settings + suggestions; scheduling lives in NudgeService.
 library;
@@ -82,6 +83,9 @@ class WakeAlarmSettings {
 
 /// What happened when the alarm was saved.
 enum WakeSaveResult {
+  /// On, as a real system alarm (iOS 26+): rings through Silent and Focus.
+  systemAlarm,
+
   /// On, and the phone allows on-the-minute timing.
   exact,
 
