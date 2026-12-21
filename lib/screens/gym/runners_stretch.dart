@@ -54,7 +54,7 @@ Future<void> offerRunnersStretch(BuildContext context, {required String planId, 
   if (choice == 'never') {
     await WarmUpPrefs.setRun(store, false);
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Turned off. Turn it back on in Settings.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Turned off. Turn it back on in Settings → Workouts.')));
     }
   } else if (choice == 'start') {
     await Navigator.of(context).push(MaterialPageRoute<bool>(

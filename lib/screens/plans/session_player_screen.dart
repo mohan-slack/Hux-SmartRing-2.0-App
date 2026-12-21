@@ -16,9 +16,11 @@ import '../../core/run/run_tracker.dart';
 
 import '../../core/plans/plan_library.dart' show mindPlanIds, yogaPlanIds;
 import '../../core/plans/plan_models.dart';
+import '../../core/media/exercise_clips.dart';
 import '../../core/plans/speaker.dart';
 import '../../core/plans/voice_cues.dart';
 import '../../theme/hux_tokens.dart';
+import '../../widgets/exercise_clip.dart';
 import '../../widgets/hux/hux_3d.dart';
 import '../../widgets/hux/hux_kit.dart';
 
@@ -34,6 +36,9 @@ class SessionPlayerScreen extends StatefulWidget {
   /// Where a finished run's totals are kept (distance, time, splits).
   final RunLog? runLog;
 
+  /// 3D clips for segments that name one; null shows none.
+  final ClipChoice? clips;
+
   const SessionPlayerScreen({
     super.key,
     required this.plan,
@@ -42,6 +47,7 @@ class SessionPlayerScreen extends StatefulWidget {
     required this.speaker,
     this.gps,
     this.runLog,
+    this.clips,
   });
 
   @override
@@ -311,7 +317,9 @@ class _SessionPlayerScreenState extends State<SessionPlayerScreen> {
     final efforts = [for (var i = 0; i < segs.length; i++) if (_isEffort(segs[i].kind)) i];
     final effortNo = efforts.indexOf(pos.segmentIndex) + 1;
     final ink = Color.lerp(color, HuxColors.ink, 0.45)!;
-    final ring = (MediaQuery.sizeOf(context).height * 0.32).clamp(180.0, 270.0);
+    final clip = seg.clipId == null ? null : widget.clips?.of(seg.clipId!);
+    // With a clip on screen the timer ring gets smaller.
+    final ring = (MediaQuery.sizeOf(context).height * (clip != null ? 0.2 : 0.32)).clamp(clip != null ? 130.0 : 180.0, 270.0);
 
     return PopScope(
       // Back gesture mid-session asks first (it won't be marked done).
@@ -394,7 +402,19 @@ class _SessionPlayerScreenState extends State<SessionPlayerScreen> {
                           const Spacer(),
 
                           // ---- now ----
-                          Text(_title(seg.kind),
+                          if (clip != null) ...[
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 420),
+                              child: ExerciseClip(
+                                key: ValueKey('clip-${pos.segmentIndex}-${_started && !_paused}'),
+                                clip: clip,
+                                autoplay: _started && !_paused,
+                                semanticLabel: '${seg.name ?? 'Exercise'}, 3D demonstration',
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                          Text(seg.name ?? _title(seg.kind),
                               textAlign: TextAlign.center,
                               style: huxSora(textStyle: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: ink))),
                           const SizedBox(height: 4),
@@ -425,8 +445,9 @@ class _SessionPlayerScreenState extends State<SessionPlayerScreen> {
                                   Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Hux3DObject(_object(seg.kind), color: color, size: ring * 0.3,
-                                          animate: _started && !_paused ? null : false),
+                                      if (clip == null)
+                                        Hux3DObject(_object(seg.kind), color: color, size: ring * 0.3,
+                                            animate: _started && !_paused ? null : false),
                                       Text(_clock(left),
                                           style: TextStyle(
                                             fontSize: ring * 0.22,
@@ -458,7 +479,7 @@ class _SessionPlayerScreenState extends State<SessionPlayerScreen> {
                                   Text('Next', style: TextStyle(fontSize: 14, color: huxMuted)),
                                   const SizedBox(width: 8),
                                   Expanded(
-                                    child: Text(_title(next.kind),
+                                    child: Text(next.name ?? _title(next.kind),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: huxInk)),

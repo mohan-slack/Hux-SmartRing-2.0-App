@@ -248,7 +248,7 @@ class _GymSessionScreenState extends State<GymSessionScreen> {
       }
     });
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text('${warm ? 'Warm-up' : 'Cool-down'} hidden. Turn it back on in Settings.'),
+      content: Text('${warm ? 'Warm-up' : 'Cool-down'} hidden. Turn it back on in Settings → Workouts.'),
     ));
   }
 

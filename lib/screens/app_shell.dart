@@ -97,6 +97,7 @@ import 'circles/circles_screen.dart';
 import 'gym/gym_session_screen.dart';
 import 'gym/gym_split_screen.dart';
 import 'gym/runners_stretch.dart';
+import 'gym/workout_settings_screen.dart';
 import 'plans/plan_detail_screen.dart';
 import 'plans/session_player_screen.dart';
 import 'mind/breathing_screen.dart';
@@ -833,9 +834,14 @@ class _AppShellState extends State<AppShell> {
   /// Bundled 3D exercise clips, read once.
   ClipCatalog? _clipCatalog;
 
-  /// The clip catalog with the user's trainer choice.
-  Future<ClipChoice> _clipChoice() async {
+  /// The clip catalog with the user's trainer choice. With [ask], asks
+  /// "Man or woman?" once when the user hasn't picked yet.
+  Future<ClipChoice> _clipChoice({bool ask = false}) async {
     final catalog = _clipCatalog ??= await ClipCatalog.load();
+    if (ask && catalog.length > 0 && await TrainerPrefs.get(widget.store) == null && mounted) {
+      final t = await askTrainerOnce(context, catalog);
+      if (t != null) await TrainerPrefs.set(widget.store, t);
+    }
     return ClipChoice.load(widget.store, catalog: catalog);
   }
 
@@ -843,7 +849,7 @@ class _AppShellState extends State<AppShell> {
   Future<void> _openGym(String splitId) async {
     final split = splitById(splitId);
     if (split == null) return;
-    final clips = await _clipChoice();
+    final clips = await _clipChoice(ask: true);
     if (!mounted) return;
     await Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => GymSplitScreen(
@@ -911,7 +917,7 @@ class _AppShellState extends State<AppShell> {
         final split = splitById(s.splitId ?? '');
         final day = split?.days.where((d) => d.id == s.dayId).firstOrNull;
         if (split == null || day == null) return;
-        final clips = await _clipChoice();
+        final clips = await _clipChoice(ask: true);
         if (!mounted) return;
         final result = await Navigator.of(context).push(MaterialPageRoute<({int sets, int bests})>(
           builder: (_) => GymSessionScreen(
@@ -945,6 +951,7 @@ class _AppShellState extends State<AppShell> {
     final plan = planById(planId);
     if (plan == null || index < 0 || index >= plan.sessions.length) return;
     final profile = await widget.profileService?.loadProfile();
+    final clips = await _clipChoice(ask: homePlanIds.contains(planId));
     if (!mounted) return;
     final finished = await Navigator.of(context).push<bool>(MaterialPageRoute(
       builder: (_) => SessionPlayerScreen(
@@ -954,12 +961,12 @@ class _AppShellState extends State<AppShell> {
         speaker: TtsSpeaker(),
         gps: runPlanIds.contains(planId) ? const PhoneGps() : null,
         runLog: runPlanIds.contains(planId) ? RunLog(widget.store) : null,
+        clips: clips,
       ),
     ));
     if (finished != true) return;
     await _plans.markDone(planId, index);
     if (!stretchAfterPlanIds.contains(planId)) return;
-    final clips = await _clipChoice();
     if (mounted) await offerRunnersStretch(context, planId: planId, store: widget.store, clips: clips);
   }
 
@@ -968,7 +975,7 @@ class _AppShellState extends State<AppShell> {
     final plan = planById(planId);
     if (plan == null) return;
     final profile = await widget.profileService?.loadProfile();
-    final clips = stretchAfterPlanIds.contains(planId) ? await _clipChoice() : null;
+    final clips = await _clipChoice(ask: homePlanIds.contains(planId));
     if (!mounted) return;
     await Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => PlanDetailScreen(
@@ -1193,6 +1200,7 @@ class _AppShellState extends State<AppShell> {
           if (showCycle) row('cycle', 'Cycle', Hux3D.drop, HuxColors.accentPink, detail: 'Private'),
           // Same menu in demo and real mode.
           row('sources', 'Data sources', Hux3D.phone, HuxColors.ringSteps),
+          row('workouts', 'Workouts', Hux3D.dumbbell, HuxColors.ringHeart),
           row('tips', 'Tips you turned off', Hux3D.bubble, HuxColors.accentIndigo),
           row('privacy', 'Privacy & account', Hux3D.shield, HuxColors.accentIndigo),
           if (widget.profileService != null) ...[
@@ -1327,6 +1335,12 @@ class _AppShellState extends State<AppShell> {
         await _openSources();
       case 'tips':
         await _openTipsOff();
+      case 'workouts':
+        final catalog = _clipCatalog ??= await ClipCatalog.load();
+        if (!mounted) return;
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => WorkoutSettingsScreen(store: widget.store, catalog: catalog),
+        ));
       case 'timeline':
         await Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => TimelineScreen(

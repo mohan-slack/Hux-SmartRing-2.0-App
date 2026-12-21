@@ -14,9 +14,9 @@ void main() {
   sqfliteFfiInit();
 
   group('Plan library', () {
-    test('twelve plans, unique ids, session counts match weeks × per-week', () {
-      expect(planLibrary.length, 12);
-      expect(planLibrary.map((p) => p.id).toSet().length, 12);
+    test('eighteen plans, unique ids, session counts match weeks × per-week', () {
+      expect(planLibrary.length, 18);
+      expect(planLibrary.map((p) => p.id).toSet().length, 18);
       for (final p in planLibrary) {
         expect(p.sessions.length, p.weeks * p.sessionsPerWeek, reason: p.id);
         expect(p.sessions.every((s) => s.segments.isNotEmpty && s.totalSeconds > 0), isTrue, reason: p.id);

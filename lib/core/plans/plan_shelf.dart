@@ -135,6 +135,12 @@ class PlanShelf {
             _plan('stair_snacks', 'Short climbs that fit office and flat life.'),
           ],
         ShelfTile.homeWorkouts => [
+            _plan('home_strength_20', 'Body weight only, 3D guide for every move, harder every two weeks.'),
+            _plan('core_10', 'Five floor moves, twice through. A mat or bedsheet is enough.'),
+            _plan('indoor_cardio_15', 'For rain, heat or bad air. Low-impact first, jumps later.'),
+            _plan('band_strength_25', 'One resistance band for back, shoulders and hips. Packs in a drawer.'),
+            _plan('pilates_core_15', 'Slow mat Pilates for the middle, harder moves from week 3.'),
+            _plan('desk_mobility_8', 'Eight minutes standing at your desk for neck, back and wrists.'),
             const ShelfEntry(
               id: 'reps_squat',
               name: 'Squats, counted',

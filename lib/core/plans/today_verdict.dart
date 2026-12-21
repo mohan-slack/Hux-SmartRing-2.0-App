@@ -52,6 +52,9 @@ class TodaySession {
   /// A yoga plan: indoors, so heat and air don't move it.
   bool get isYoga => planId != null && yogaPlanIds.contains(planId);
 
+  /// A home workout (strength, core, cardio): indoors too.
+  bool get isHome => planId != null && homePlanIds.contains(planId);
+
   const TodaySession(this.kind, this.title, this.detail,
       {this.light = false, this.planId, this.splitId, this.dayId, this.minutes, this.sessionIndex});
 }
@@ -87,8 +90,12 @@ class TodayVerdict {
   /// One line about heat, air or a fast ("Hot today: go before 9 AM…").
   final String? conditionNote;
 
+  /// An indoor option when rain, heat or air keep the walk or run from
+  /// going outside (Indoor Cardio 15). Offered, never swapped in.
+  final TodaySession? indoor;
+
   const TodayVerdict(this.headline, this.reason, this.session,
-      {this.why = const [], this.rule = '', this.slot, this.slotNote, this.conditionNote});
+      {this.why = const [], this.rule = '', this.slot, this.slotNote, this.conditionNote, this.indoor});
 }
 
 /// Weather and fasting for today, when HUX knows them.
@@ -175,8 +182,8 @@ class TrainingContext {
       for (final p in all.values) {
         final plan = planById(p.planId);
         if (plan == null || p.completed.isEmpty || p.completed.length >= plan.sessions.length) continue;
-        // A wind-down is not a training session.
-        if (mindPlanIds.contains(plan.id)) continue;
+        // A wind-down or a desk break is not a training session.
+        if (notTodayPlanIds.contains(plan.id)) continue;
         if (p.completed.length > best) {
           best = p.completed.length;
           walk = plan;
@@ -288,7 +295,8 @@ class TodayPlanner {
           rule: rule,
           slot: fit.slot,
           slotNote: fit.note,
-          conditionNote: _conditionNote(s, conditions, busy != null));
+          conditionNote: _conditionNote(s, conditions, busy != null),
+          indoor: indoorOption(s, conditions, now));
     }
 
     // Running plans: a very low day, or a day with no gym because of a
@@ -316,7 +324,9 @@ class TodayPlanner {
                 ? ' · run slower, walk when you need to'
                 : yogaPlanIds.contains(plan.id)
                     ? ' · gentler, shorter holds'
-                    : ' · easy, talking pace';
+                    : homePlanIds.contains(plan.id)
+                        ? ' · gentler, stop 2 reps before hard'
+                        : ' · easy, talking pace';
         return TodaySession(
           TodayKind.walkPlan,
           plan.name,
@@ -397,6 +407,12 @@ class TodayPlanner {
           easy ? 'Low Charge, a short night or a fast day: the same session, gentler.' : 'The next session in your yoga plan.');
     }
 
+    if (training.walkPlan != null && homePlanIds.contains(training.walkPlan!.id)) {
+      return v(
+          walkSession(why: easy ? 'Keep it gentle today.' : 'Next in your plan.'),
+          easy ? 'Low Charge, a short night or a fast day: the same workout, gentler.' : 'The next session in your home workout.');
+    }
+
     if (training.walkPlan != null) {
       return v(
           walkSession(why: easy ? 'Keep it gentle today.' : 'Next in your plan.'),
@@ -419,7 +435,39 @@ class TodayPlanner {
   /// Where the session fits today's calendar. Never picks a different
   /// session: a busy day only gets a note and a shorter option.
   static bool _isWalk(TodaySession s) =>
-      (s.kind == TodayKind.walkPlan && !s.isYoga) || s.kind == TodayKind.easyWalk;
+      (s.kind == TodayKind.walkPlan && !s.isYoga && !s.isHome) || s.kind == TodayKind.easyWalk;
+
+  /// No dry hour left between now (or 6 AM) and 8 PM.
+  static bool _noDryHourLeft(DateTime now, Set<int> wet) {
+    final from = now.hour < 6 ? 6 : now.hour;
+    if (from > 20) return false;
+    for (var h = from; h <= 20; h++) {
+      if (!wet.contains(h)) return false;
+    }
+    return true;
+  }
+
+  /// Indoor Cardio 15 as an option when a walk or run can't go outside:
+  /// poor air, a heatwave, a rainy day, or showers with no dry hour left.
+  /// Not on a no-water fast (hard cardio without water is unsafe).
+  static TodaySession? indoorOption(TodaySession s, TodayConditions c, DateTime now) {
+    if (!_isWalk(s) && !s.isRun) return null;
+    if (c.noWaterFast) return null;
+    final blocked = c.airPoor ||
+        c.veryHot ||
+        c.rain == RainLevel.rainyDay ||
+        (c.rain == RainLevel.showers && _noDryHourLeft(now, c.wetHours));
+    if (!blocked) return null;
+    const id = 'indoor_cardio_15';
+    return TodaySession(
+      TodayKind.walkPlan,
+      'Indoor Cardio 15',
+      s.light ? 'Low-impact rounds indoors · 15 min' : 'Same effort, indoors · 15 min',
+      planId: id,
+      minutes: 15,
+      light: s.light,
+    );
+  }
 
   /// Hours kept clear for walks on hot days (11 AM to 5 PM).
   static const hotFrom = 11, hotTo = 17;
@@ -460,6 +508,11 @@ class TodayPlanner {
     final fast = c.fast;
     if (s.kind == TodayKind.done || s.kind == TodayKind.startSomething) return null;
     if (s.isYoga) return fast != null ? 'Gentle today; skip any pose that makes you dizzy.' : null;
+    if (s.isHome) {
+      if (fast != null) return 'Keep it light, and stop if you feel dizzy.';
+      if (c.hot) return 'Hot day: a fan on, water nearby, longer rests.';
+      return null;
+    }
     if (s.isRun) {
       if (c.airPoor) return 'Air is poor today: run on a treadmill or do the same blocks on stairs indoors.';
       if (c.veryHot) return 'Too hot to run outside: treadmill or indoor stairs, or before 7 AM.';

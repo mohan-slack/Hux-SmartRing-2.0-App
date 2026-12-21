@@ -1799,7 +1799,11 @@ class _VerdictTile extends StatelessWidget {
     final s = verdict.session;
     final button = switch (s.kind) {
       TodayKind.gym => 'Start',
-      TodayKind.walkPlan => 'Start walk',
+      TodayKind.walkPlan => s.isYoga || s.isHome
+          ? 'Start'
+          : s.isRun
+              ? 'Start run'
+              : 'Start walk',
       TodayKind.easyWalk => 'Walk',
       TodayKind.startSomething => 'See plans',
       TodayKind.done => null,
@@ -1844,6 +1848,15 @@ class _VerdictTile extends StatelessWidget {
                     if (verdict.slotNote case final note?) ...[
                       const SizedBox(height: 4),
                       Text(note, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: huxMuted)),
+                    ],
+                    if (verdict.indoor case final indoor?) ...[
+                      const SizedBox(height: 2),
+                      TextButton.icon(
+                        onPressed: () => onStart(indoor),
+                        style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
+                        icon: const Icon(Icons.home_outlined, size: 18),
+                        label: Text('Or ${indoor.title} at home'),
+                      ),
                     ],
                   ],
                 ),

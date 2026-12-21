@@ -24,7 +24,7 @@ class PlanDetailScreen extends StatefulWidget {
   final CueLanguage language;
   final Speaker Function() speakerFactory;
 
-  /// 3D clips for the after-run stretch; null shows none.
+  /// 3D clips for timed moves and the after-run stretch; null shows none.
   final ClipChoice? clips;
 
   const PlanDetailScreen({
@@ -103,6 +103,7 @@ class _PlanDetailScreenState extends State<PlanDetailScreen> {
         // Running plans: GPS distance and pace while the screen is open.
         gps: runPlanIds.contains(widget.plan.id) ? const PhoneGps() : null,
         runLog: runPlanIds.contains(widget.plan.id) ? RunLog(widget.progress.store) : null,
+        clips: widget.clips,
       ),
     ));
     if (finished == true) {

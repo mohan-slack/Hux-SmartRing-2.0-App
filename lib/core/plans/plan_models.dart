@@ -10,7 +10,13 @@ class Segment {
   /// Short instruction shown on screen (and spoken for exercises).
   final String? instruction;
 
-  const Segment(this.kind, this.seconds, {this.instruction});
+  /// Exercise name shown as the title ("Squats"); null = the kind's label.
+  final String? name;
+
+  /// 3D clip id (tool/media/clip_sources.json); null = no clip.
+  final String? clipId;
+
+  const Segment(this.kind, this.seconds, {this.instruction, this.name, this.clipId});
 }
 
 class Session {

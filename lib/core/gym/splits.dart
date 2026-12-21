@@ -72,6 +72,7 @@ const gymSplits = <GymSplit>[
         Slot('seated_cable_row', 3, 8, 12),
         Slot('glute_bridge', 3, 10, 15),
         Slot('db_curl', 2, 10, 15),
+        Slot('side_plank', 2, 20, 40),
       ]),
     ],
   ),
@@ -89,6 +90,7 @@ const gymSplits = <GymSplit>[
         Slot('lat_pulldown', 3, 8, 12),
         Slot('db_curl', 2, 10, 15),
         Slot('triceps_pushdown', 2, 10, 15),
+        Slot('rear_delt_raise', 2, 12, 20),
       ]),
       GymDay('ul_lower_a', 'Lower A', [
         Slot('back_squat', 3, 6, 10),
@@ -111,6 +113,7 @@ const gymSplits = <GymSplit>[
         Slot('db_lunge', 3, 8, 12),
         Slot('leg_extension', 2, 12, 15),
         Slot('calf_raise', 3, 10, 15),
+        Slot('hanging_leg_raise', 2, 8, 15),
       ]),
     ],
   ),
@@ -127,6 +130,7 @@ const gymSplits = <GymSplit>[
         Slot('incline_db_press', 3, 8, 12),
         Slot('lateral_raise', 3, 12, 20),
         Slot('triceps_pushdown', 3, 10, 15),
+        Slot('rear_delt_raise', 2, 12, 20),
       ]),
       GymDay('ppl_pull', 'Pull', [
         Slot('lat_pulldown', 3, 8, 12),
@@ -134,6 +138,7 @@ const gymSplits = <GymSplit>[
         Slot('face_pull', 3, 12, 20),
         Slot('db_curl', 3, 10, 15),
         Slot('hammer_curl', 2, 10, 15),
+        Slot('db_shrug', 2, 10, 15),
       ]),
       GymDay('ppl_legs', 'Legs', [
         Slot('back_squat', 3, 6, 10),

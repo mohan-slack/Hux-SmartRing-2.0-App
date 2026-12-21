@@ -58,7 +58,9 @@ class VoiceCues {
         SegmentKind.slow => 'अब धीरे चलिए, $d।',
         SegmentKind.run => 'अब दौड़िए, $d।',
         SegmentKind.snack => 'अब पूरी ताकत से, $d। सीढ़ियां या तेज़ चढ़ाई।',
-        SegmentKind.exercise => s.instruction ?? 'अगली कसरत, $d।',
+        SegmentKind.exercise => s.name != null && s.name != 'Rest' && s.instruction != null
+            ? '${s.name}. ${s.instruction}'
+            : s.instruction ?? 'अगली कसरत, $d।',
         SegmentKind.cooldown => 'अब धीरे चलकर कूल-डाउन कीजिए, $d।',
       };
     }
@@ -70,7 +72,9 @@ class VoiceCues {
       SegmentKind.slow => 'Slow down and walk easy, $d.',
       SegmentKind.run => 'Start running, $d.',
       SegmentKind.snack => 'Go hard for $d. Stairs or a fast uphill walk.',
-      SegmentKind.exercise => s.instruction ?? 'Next exercise, $d.',
+      SegmentKind.exercise => s.name != null && s.name != 'Rest' && s.instruction != null
+            ? '${s.name}. ${s.instruction}'
+            : s.instruction ?? 'Next exercise, $d.',
       SegmentKind.cooldown => 'Cool down with an easy walk, $d.',
     };
   }
