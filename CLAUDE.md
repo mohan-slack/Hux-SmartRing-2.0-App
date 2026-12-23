@@ -1,6 +1,8 @@
 # HUX app — Claude Code notes
 
-- Start here: read `docs/HANDOFF_GNM.md` (current state, next steps, rules).
+- Start here: read `docs/HANDOFF_GNM.md` (current state, next steps, rules),
+  then `docs/plans/README.md` (all plans + state; plan docs in `docs/plans/`)
+  and `docs/ROADMAP.md`.
 - Flutter 3.50 / Dart 3.14, package `hux_app`; most files import
   `package:material_ui/material_ui.dart`.
 - Work one step at a time; Mohan runs `flutter analyze` and tests and pastes output.
