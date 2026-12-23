@@ -13,6 +13,7 @@
 /// Wellness wording only — same medical-language ban as the rest of the
 /// app. Vegetarian-first, Indian-context register where food comes up.
 
+import '../checkin/sleep_checkin.dart';
 import '../modes/mode.dart';
 import '../ring/ring_models.dart';
 import '../storage/health_store.dart';
@@ -72,9 +73,9 @@ class WeeklyStoryService {
     final lastWeekStart = reference.subtract(const Duration(days: 14));
 
     final thisWeek =
-        await _store.sleepSessionsBetween(thisWeekStart, reference);
+        await SleepCheckInService.nightsBetween(_store, thisWeekStart, reference);
     final lastWeek =
-        await _store.sleepSessionsBetween(lastWeekStart, thisWeekStart);
+        await SleepCheckInService.nightsBetween(_store, lastWeekStart, thisWeekStart);
     final thisSnapshots =
         await _store.snapshotsBetween(thisWeekStart, reference);
     final lastSnapshots =
@@ -151,8 +152,9 @@ class WeeklyStoryService {
     final maxStepsByDay = <DateTime, int>{};
     for (final s in snapshots) {
       if (s.steps == null) continue;
-      final utc = s.timestamp.toUtc();
-      final day = DateTime.utc(utc.year, utc.month, utc.day);
+      // Local day: phones reset the daily step count at LOCAL midnight.
+      final local = s.timestamp.toLocal();
+      final day = DateTime.utc(local.year, local.month, local.day);
       final current = maxStepsByDay[day] ?? 0;
       if (s.steps! > current) maxStepsByDay[day] = s.steps!;
     }
@@ -266,7 +268,7 @@ class WeeklyStoryService {
     final thin = thisNights < lastNights ? thisNights : lastNights;
     return thin == 0
         ? "There's not enough logged yet to compare the two weeks — "
-            'keep wearing your ring and check back.'
+            'keep your watch or tracker syncing and check back.'
         : "You've only got a handful of nights logged in one of these "
             'weeks, so take this as a rough sketch rather than the full '
             'picture.';
@@ -281,7 +283,7 @@ class WeeklyStoryService {
     required int? hrDeltaBpm,
   }) {
     if (thinData) {
-      return 'Wear your ring every night this week — a fuller week of '
+      return 'Wear your watch or tracker to bed every night this week — a fuller week of '
           'data means a sharper story next time.';
     }
 

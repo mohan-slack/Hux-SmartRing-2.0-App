@@ -1,0 +1,7 @@
+[
+ {"test": "Haemoglobin", "value": 12.4, "unit": "g/dL", "low": 13.0, "high": 17.0, "needs_check": false},
+ {"test": "Total WBC count", "value": 7850, "unit": "/cumm", "low": 4000, "high": 11000, "needs_check": false},
+ {"test": "Platelet count", "value": 210000, "unit": "/cumm", "low": 150000, "high": 410000, "needs_check": false},
+ {"test": "HbA1c", "value": 6.1, "unit": "%", "low": 4.0, "high": 5.6, "needs_check": false},
+ {"test": "TSH", "value": 0.01, "unit": "µIU/mL", "low": 0.27, "high": 4.2, "needs_check": true}
+]

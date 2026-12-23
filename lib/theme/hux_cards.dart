@@ -21,7 +21,7 @@ library;
 
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'hux_glass.dart';
 import 'hux_motion.dart';
@@ -383,8 +383,8 @@ class SliderRangeCard extends StatelessWidget {
                             top: 0,
                             child: Opacity(
                               opacity: t,
-                              child: const CustomPaint(
-                                size: Size(12, 8),
+                              child: CustomPaint(
+                                size: const Size(12, 8),
                                 painter: _TriangleMarkerPainter(color: HuxColors.ink),
                               ),
                             ),

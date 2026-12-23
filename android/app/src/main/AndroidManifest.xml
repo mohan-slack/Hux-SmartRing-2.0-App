@@ -1,38 +1,69 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Dev-only Health-Store adapter (HUX_SOURCE=health): READ-ONLY
-         Health Connect permissions to exercise the pipeline against
-         real human data before the eIoT ring exists. This app never
-         requests WRITE permissions for anything. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Release builds need network for Supabase auth. Flutter only adds
+         INTERNET to the debug/profile manifests. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Health Vault document scanner (falls back to an in-app camera without Google Play services). -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <!-- Walk nudges: re-create scheduled notifications after a reboot.
+         POST_NOTIFICATIONS is declared by flutter_local_notifications.
+         Nudges are scheduled inexactly (no exact alarm needed). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Today's verdict: busy times only (BEGIN/END), asked when the user
+         turns on "Find a free time in my calendar". Never event titles. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR"/>
+    <!-- Running plans: GPS distance and pace while the run screen is open
+         (no background location). Only totals are kept, never the route. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <!-- Gentle wake alarm ONLY: on-the-minute delivery at the wake time
+         the user sets. Asked when they turn the alarm on; if refused the
+         alarm still works, a few minutes late. Walk nudges stay inexact. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+
+    <!-- Health Connect, READ-ONLY (the v1 launch data source: HUX reads
+         what the user's phone/watch/ring app already saved). Every
+         permission here must be justified in Play Console → App content
+         → Health apps declaration (see docs/release/STORE_FORMS.md), and
+         must match HealthStoreRingAdapter._readTypes exactly. HUX never
+         requests WRITE permissions. -->
+    <!-- Voice meal logging: the mic is used only while you hold the
+         "Say it" sheet open; HUX keeps no audio. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="android.permission.health.READ_HEART_RATE"/>
     <uses-permission android:name="android.permission.health.READ_HEART_RATE_VARIABILITY"/>
     <uses-permission android:name="android.permission.health.READ_OXYGEN_SATURATION"/>
     <uses-permission android:name="android.permission.health.READ_SLEEP"/>
     <uses-permission android:name="android.permission.health.READ_STEPS"/>
-    <uses-permission android:name="android.permission.health.READ_BODY_TEMPERATURE"/>
-    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
+    <!-- Must match every type in HealthStoreRingAdapter._readTypes:
+         Health Connect never grants an undeclared permission, so a
+         missing one makes requestAuthorization return false. -->
+    <uses-permission android:name="android.permission.health.READ_RESPIRATORY_RATE"/>
+    <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED"/>
+    <!-- Walking distance (DISTANCE_DELTA): shown next to steps. -->
+    <uses-permission android:name="android.permission.health.READ_DISTANCE"/>
+    <!-- Cycle (opt-in): read past period days, asked only from Cycle → Import. -->
+    <uses-permission android:name="android.permission.health.READ_MENSTRUATION"/>
+    <!-- No ACTIVITY_RECOGNITION: steps come from Health Connect, not the
+         phone's sensors. Don't add permissions HUX doesn't use — Play
+         review rejects unjustified sensitive permissions. -->
 
-    <!-- AIZO BLE adapter (HUX_SOURCE=aizo): connects to a real ring over
-         the PROVISIONAL, reverse-engineered protocol in
-         lib/core/ring/aizo_ble/aizo_protocol.dart. Scans by device name
-         only (never derives location from scan results), so
-         neverForLocation lets us skip requesting ACCESS_FINE_LOCATION on
-         API 31+. Legacy permissions below cover pre-Android-12 devices,
-         where BLE scanning requires location permission at the OS level
-         regardless of whether the app itself uses location. -->
-    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation"/>
-    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
-    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
-    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30"/>
-    <!-- required="false": the default (mock/health) build must still
-         install on devices without BLE hardware — only HUX_SOURCE=aizo
-         actually needs it. -->
-    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false"/>
+    <!-- v1 ships without the HUX ring: no Bluetooth or location
+         permissions (unused permissions risk Play review). Restore the
+         BLE block from git history when ring support returns. -->
 
     <application
-        android:label="hux_app"
+        android:label="HUX"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        tools:replace="android:fullBackupContent,android:dataExtractionRules">
+        <!-- tools:replace: the document scanner package ships its own backup
+             rules; HUX's (no backup of health data) must win. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -54,17 +85,77 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Lets Health Connect show its permissions-rationale
-                 screen for this app (dev-only Health-Store adapter). -->
+            <!-- Share a PDF or photo of a report into Health Records
+                 (WhatsApp, Files, Gmail). Read on the phone only. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="application/pdf"/>
+                <data android:mimeType="image/jpeg"/>
+                <data android:mimeType="image/png"/>
+                <data android:mimeType="image/webp"/>
+            </intent-filter>
+        </activity>
+        <!-- Health Connect's "privacy policy" link for HUX (Android 13 and
+             below: ACTION_SHOW_PERMISSIONS_RATIONALE). Google requires it to
+             show the SAME privacy policy as the Play listing, so it opens
+             https://hux.co.in/privacy and closes. -->
+        <activity
+            android:name=".HealthPrivacyActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter>
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"/>
             </intent-filter>
         </activity>
+        <!-- Android 14+ (API 34): Health Connect opens the app's privacy
+             policy through this alias. Without it Health Connect refuses
+             to show the permission screen. -->
+        <activity-alias
+            android:name="ViewPermissionUsageActivity"
+            android:exported="true"
+            android:targetActivity=".HealthPrivacyActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE"/>
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS"/>
+            </intent-filter>
+        </activity-alias>
+        <!-- flutter_local_notifications: show scheduled notifications,
+             and reschedule them after reboot / app update. -->
+        <!-- HUX home-screen widget: Charge and today's session. -->
+        <receiver android:name=".HuxWidgetProvider" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/hux_widget_info" />
+        </receiver>
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+            <!-- Oura connect: catches the hux://oura sign-in callback (flutter_web_auth_2). -->
+        <activity
+            android:name="com.linusu.flutter_web_auth_2.CallbackActivity"
+            android:exported="true"
+            android:taskAffinity="">
+            <intent-filter android:label="flutter_web_auth_2">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="hux" />
+            </intent-filter>
+        </activity>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
@@ -76,9 +167,28 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
-        <!-- So the dev-only Health-Store adapter can check whether
-             Health Connect is installed before requesting permissions. -->
+        <!-- So HUX can check whether Health Connect is installed before
+             requesting permissions. -->
         <package android:name="com.google.android.apps.healthdata"/>
+        <!-- Voice meal logging uses the phone's speech recognizer. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
+        </intent>
+        <!-- Guided plans speak cues via the phone's text-to-speech engine
+             (required for Android 11+ package visibility). -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE"/>
+        </intent>
+        <!-- Privacy policy / terms links open in the browser. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
+        <!-- Coach chat: tap-to-call emergency / helpline numbers. -->
+        <intent>
+            <action android:name="android.intent.action.DIAL"/>
+            <data android:scheme="tel"/>
+        </intent>
         <intent>
             <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"/>
         </intent>

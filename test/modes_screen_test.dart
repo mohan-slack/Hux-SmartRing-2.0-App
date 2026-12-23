@@ -12,7 +12,7 @@
 /// picker itself is the only untested link, and it's a stock Flutter
 /// widget outside this app's code.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:hux_app/core/modes/mode.dart';

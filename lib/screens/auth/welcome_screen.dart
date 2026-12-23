@@ -1,18 +1,20 @@
-/// The very first thing a signed-out user sees — before Login/Sign Up.
-/// Full-bleed brand hero (`assets/images/welcome/welcome-hero.jpg`,
-/// already carrying the HUX wordmark/tagline baked into the image) with
-/// scrims fading into the app's own near-black stage top and bottom, so
-/// the transition into [LoginScreen]/[SignUpScreen] reads as one
-/// continuous surface rather than a hard cut between screens.
+/// The first screen a signed-out user sees: night plum, the HUX
+/// wordmark, a live 3D scene (the Charge ring with sleep, food, steps
+/// and heart orbiting it), one line, and the two ways in.
 library;
 
-import 'dart:ui' show ImageFilter;
+import 'dart:io' show Platform;
+import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:material_ui/material_ui.dart';
+import '../../theme/hux_fonts.dart';
 
 import '../../core/auth/auth_service.dart';
 import '../../theme/hux_motion.dart';
 import '../../theme/hux_tokens.dart';
+import '../../widgets/hux/hux_3d.dart';
+import '../../widgets/hux/hux_kit.dart';
 import 'login_screen.dart';
 import 'signup_screen.dart';
 
@@ -24,99 +26,77 @@ class WelcomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: HuxColors.bg,
+      backgroundColor: huxNight,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // One-shot fade-in so the hero arrives softly rather than
-          // popping in fully opaque on first frame.
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: 1),
-            duration: HuxMotion.slow,
-            curve: HuxMotion.easeOut,
-            builder: (context, t, child) => Opacity(opacity: t, child: child),
-            child: Image.asset(
-              'assets/images/welcome/welcome-hero.jpg',
-              fit: BoxFit.cover,
-            ),
-          ),
-          // Top scrim: the source image's headline sits right at its own
-          // top edge, which (at full-bleed cover) lands flush against the
-          // status bar with no breathing room — this softens that seam
-          // instead of shifting/cropping the image itself.
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: const [0.0, 0.1],
-                  colors: [HuxColors.bg.withValues(alpha: 0.75), Colors.transparent],
-                ),
+          // A soft glow behind the scene, nothing more.
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0, -0.25),
+                radius: 0.9,
+                colors: [Color(0xFF3A1A5C), huxNight],
               ),
             ),
           ),
-          // Bottom scrim blending the photo into HuxColors.bg — kept
-          // TIGHT to the very bottom edge (not a big wash up the whole
-          // lower half) so the dock shot stays visible; the glass CTA
-          // carries its own translucent fill for contrast regardless,
-          // this scrim is really only for the plain "Log In" text below it.
-          const Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: [0.8, 1.0],
-                  colors: [Colors.transparent, HuxColors.bg],
-                ),
-              ),
-            ),
-          ),
-          // bottom: false — deliberately sits past the home-indicator
-          // safe-area inset so the CTA rides lower, past the dock's
-          // charging-puck art instead of cutting across it; the fixed
-          // padding below still keeps it clear of the literal screen edge.
           SafeArea(
-            bottom: false,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(HuxSpacing.xl, 0, HuxSpacing.xl, HuxSpacing.lg),
-                  child: Column(
-                    children: [
-                      HuxEntrance(
-                        index: 0,
-                        child: _GlassArrowButton(
-                          label: 'Get Started',
-                          onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                            builder: (_) => SignUpScreen(authService: authService),
-                          )),
-                        ),
-                      ),
-                      const SizedBox(height: HuxSpacing.md),
-                      HuxEntrance(
-                        index: 1,
-                        child: TextButton(
-                          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                            builder: (_) => LoginScreen(authService: authService),
-                          )),
-                          child: RichText(
-                            text: TextSpan(
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: HuxColors.ink),
-                              children: const [
-                                TextSpan(text: 'Already have an account? '),
-                                TextSpan(text: 'Log In', style: TextStyle(color: HuxColors.accentPink)),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: HuxSpacing.xl),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: HuxSpacing.lg),
+                  Center(
+                    child: Image.asset('assets/images/brand/hux-wordmark-white.png', height: 30, semanticLabel: 'HUX'),
                   ),
-                ),
-              ],
+                  const Expanded(child: _OrbitScene()),
+                  HuxEntrance(
+                    child: Text(
+                      'Know your\ncharge.',
+                      textAlign: TextAlign.center,
+                      style: huxSora(textStyle: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800, height: 1.02, color: Colors.white)),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const HuxEntrance(
+                    index: 1,
+                    child: Text(
+                      'Sleep, food and steps, read for you every morning.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 17, height: 1.35, color: huxNightMuted),
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+                  HuxEntrance(
+                    index: 2,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(56),
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF1B1925),
+                        shape: const StadiumBorder(),
+                      ),
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => SignUpScreen(authService: authService),
+                      )),
+                      child: const Text('Get started', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  HuxEntrance(
+                    index: 3,
+                    child: TextButton(
+                      style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: Colors.white),
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => LoginScreen(authService: authService),
+                      )),
+                      child: const Text('I have an account', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+                  const SizedBox(height: HuxSpacing.sm),
+                ],
+              ),
             ),
           ),
         ],
@@ -125,60 +105,91 @@ class WelcomeScreen extends StatelessWidget {
   }
 }
 
-/// The welcome screen's CTA: a compact, auto-width "liquid glass" pill
-/// (real BackdropFilter blur — a one-off hero control, squarely the
-/// "budgeted" case the file-level rule in hux_glass.dart carves out)
-/// ending in a solid accent arrow chip, rather than a full-width solid
-/// button — reads as "continue," Apple-style, without the heavier visual
-/// weight a full-bleed filled button carries over a busy photo.
-class _GlassArrowButton extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
+/// The Charge ring, big, with four small worlds orbiting it on a tilted
+/// path: nearer ones grow and pass in front, farther ones shrink and go
+/// behind. Loops every ~14 s; still when reduce-motion is on.
+class _OrbitScene extends StatefulWidget {
+  const _OrbitScene();
 
-  const _GlassArrowButton({required this.label, required this.onTap});
+  @override
+  State<_OrbitScene> createState() => _OrbitSceneState();
+}
+
+class _OrbitSceneState extends State<_OrbitScene> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 14));
+
+  static final bool _inTest = !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
+  static const _orbiters = [
+    (Hux3D.moon, HuxColors.ringSleep),
+    (Hux3D.bowl, HuxColors.ringFood),
+    (Hux3D.steps, HuxColors.ringSteps),
+    (Hux3D.heart, HuxColors.ringHeart),
+  ];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (reduce || _inTest) {
+      _c.stop();
+      _c.value = 0.12;
+    } else if (!_c.isAnimating) {
+      _c.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: HuxTapScale(
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(HuxRadii.chip),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: HuxGlass.panelBlurSigma, sigmaY: HuxGlass.panelBlurSigma),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: onTap,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(HuxSpacing.xl, HuxSpacing.sm, HuxSpacing.sm, HuxSpacing.sm),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(HuxRadii.chip),
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [HuxColors.glassFillTop, HuxColors.glassFillBottom],
-                    ),
-                    border: Border.all(color: HuxColors.glassStroke),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(label, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: HuxColors.ink)),
-                      const SizedBox(width: HuxSpacing.md),
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: const BoxDecoration(shape: BoxShape.circle, color: HuxColors.accentPink),
-                        child: const Icon(Icons.arrow_forward_rounded, size: 18, color: HuxColors.inkOnAccent),
-                      ),
-                    ],
+    return Semantics(
+      label: 'The HUX Charge ring with sleep, food, steps and heart around it',
+      excludeSemantics: true,
+      child: LayoutBuilder(builder: (context, box) {
+        final side = math.min(box.maxWidth, box.maxHeight);
+        final hero = side * 0.52;
+        final small = side * 0.2;
+        return AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) {
+            final items = <(double, Widget)>[];
+            for (var i = 0; i < _orbiters.length; i++) {
+              final a = (_c.value + i / _orbiters.length) * 2 * math.pi;
+              final depth = math.sin(a); // -1 far … 1 near
+              final scale = 0.72 + 0.28 * (depth + 1) / 2;
+              final dx = math.cos(a) * box.maxWidth * 0.40;
+              final dy = depth * side * 0.17;
+              items.add((
+                depth,
+                Positioned(
+                  key: ValueKey(i),
+                  left: box.maxWidth / 2 + dx - small * scale / 2,
+                  top: box.maxHeight / 2 + dy - small * scale / 2,
+                  child: Opacity(
+                    opacity: 0.55 + 0.45 * (depth + 1) / 2,
+                    child: Hux3DObject(_orbiters[i].$1, color: _orbiters[i].$2, size: small * scale),
                   ),
                 ),
-              ),
-            ),
-          ),
-        ),
-      ),
+              ));
+            }
+            items.sort((a, b) => a.$1.compareTo(b.$1));
+            final behind = [for (final it in items) if (it.$1 < 0) it.$2];
+            final front = [for (final it in items) if (it.$1 >= 0) it.$2];
+            return Stack(
+              children: [
+                ...behind,
+                Center(child: Hux3DObject(Hux3D.ring, color: HuxColors.accentPink, size: hero)),
+                ...front,
+              ],
+            );
+          },
+        );
+      }),
     );
   }
 }

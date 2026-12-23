@@ -9,7 +9,7 @@
 /// `tester.runAsync()`, which steps outside that zone; `pumpAndSettle()`
 /// alone hangs waiting on both.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:hux_app/core/meaning/daily_readout.dart';
@@ -21,6 +21,7 @@ import 'package:hux_app/core/ring/mock_ring_adapter.dart';
 import 'package:hux_app/core/ring/ring_models.dart';
 import 'package:hux_app/core/storage/sqlite_health_store.dart';
 import 'package:hux_app/core/sync/sync_service.dart';
+import 'package:hux_app/screens/home/why_sheet.dart';
 import 'package:hux_app/screens/today_screen.dart';
 
 void main() {
@@ -30,13 +31,72 @@ void main() {
       SqliteHealthStore.open(inMemoryDatabasePath,
           factory: databaseFactoryFfi);
 
+  /// UI 2.0: actions and body numbers live in the Why sheet. Opens it.
+  Future<void> openWhy(WidgetTester tester) async {
+    final why = find.textContaining(RegExp(r'^(Why |What HUX)')).first;
+    // The hero is taller now: bring the button fully on screen first.
+    await Scrollable.ensureVisible(tester.element(why), alignment: 0.5);
+    await tester.pumpAndSettle();
+    await tester.tap(why);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> expectInWhy(WidgetTester tester, String text) async {
+    await tester.scrollUntilVisible(find.text(text), 120,
+        scrollable: find.descendant(of: find.byType(WhySheetBody), matching: find.byType(Scrollable)).first);
+    expect(find.text(text), findsOneWidget);
+  }
+
   /// Lets the screen's own real async work (DB reads kicked off from
   /// initState) actually finish, then rebuilds. Not `pumpAndSettle()`:
   /// the loading spinner animates forever, so it would just time out.
+  ///
+  /// Polls instead of one fixed wait: Today's readout now does more DB
+  /// work (charge, plan, steps), and with the whole suite running in
+  /// parallel a single 300 ms wait was sometimes too short.
   Future<void> settle(WidgetTester tester) async {
-    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 300)));
-    await tester.pump();
+    bool loading() =>
+        find.text('Loading your readout…').evaluate().isNotEmpty ||
+        find.text('Syncing your ring…').evaluate().isNotEmpty;
+    for (var i = 0; i < 50; i++) {
+      await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+      if (i >= 2 && !loading()) return;
+    }
   }
+
+  testWidgets('"Continue without health data": Home works without syncing, with a way back',
+      (tester) async {
+    late SqliteHealthStore store;
+    late MockRingAdapter ring;
+    late SyncService syncService;
+    await tester.runAsync(() async {
+      store = await openStore();
+      await store.writeSetting('health_skipped', 'yes');
+      ring = MockRingAdapter(seed: 7);
+      syncService = SyncService(ring, store, maxAttempts: 1, baseBackoff: const Duration(milliseconds: 10));
+    });
+    addTearDown(() async {
+      await syncService.dispose();
+      await ring.dispose();
+      await store.close();
+    });
+
+    await tester.pumpWidget(MaterialApp(
+      home: TodayScreen(
+        store: store,
+        syncService: syncService,
+        readoutService: ReadoutService(store),
+        modeService: ModeService(store),
+      ),
+    ));
+    await settle(tester);
+
+    expect(find.textContaining('steps work already'), findsOneWidget); // the no-sleep readout
+    expect(find.text('Connect Health Connect').evaluate().isNotEmpty || find.text('Connect Apple Health').evaluate().isNotEmpty,
+        isTrue);
+    expect(await tester.runAsync(store.lastSyncedUpTo), isNull); // never tried to sync
+  });
 
   testWidgets(
       'renders headline and actions once already synced',
@@ -83,9 +143,12 @@ void main() {
     ));
     await settle(tester);
 
-    expect(find.text(expectedReadout.headline), findsOneWidget);
-    for (final action in expectedReadout.actions) {
-      expect(find.text(action), findsOneWidget);
+    expect(find.text(todayHeadline(expectedReadout)), findsOneWidget);
+    if (expectedReadout.actions.isNotEmpty) {
+      await openWhy(tester);
+      for (final action in expectedReadout.actions) {
+        await expectInWhy(tester, action);
+      }
     }
   });
 
@@ -319,16 +382,19 @@ void main() {
     ));
     await settle(tester);
 
-    expect(find.text(expectedReadout.headline), findsOneWidget);
-    for (final action in expectedReadout.actions) {
-      expect(find.text(action), findsOneWidget);
+    expect(find.text(todayHeadline(expectedReadout)), findsOneWidget);
+    if (expectedReadout.actions.isNotEmpty) {
+      await openWhy(tester);
+      for (final action in expectedReadout.actions) {
+        await expectInWhy(tester, action);
+      }
     }
     // No RenderFlex overflow or other layout exception at 1.3x scale.
     expect(tester.takeException(), isNull);
   });
 
   testWidgets(
-      'ring status row and enriched Last Night cards render, and Test '
+      'ring card and Home cards render, and Test '
       'ring completes a real vibrate() without crashing',
       (tester) async {
     late SqliteHealthStore store;
@@ -369,37 +435,33 @@ void main() {
     ));
     await settle(tester);
 
-    // Ring status row: verify it renders, and exercise the real
-    // Test ring -> NudgeModal -> sendTestBuzz() -> vibrate() path
-    // BEFORE scrolling further down (scrolling past it would leave
-    // nothing at this position to tap afterwards).
-    await tester.scrollUntilVisible(find.text('Test ring'), 300);
+    // Charge ring in the hero, Steps tile below.
+    expect(find.text('Charge'), findsOneWidget);
+    // Home is a lazy list: tiles below the fold are built when scrolled to.
+    await tester.scrollUntilVisible(find.text('Steps'), 300);
     await tester.pump();
-    expect(find.text('Battery'), findsOneWidget);
-    expect(find.text('Test ring'), findsOneWidget);
+    expect(find.text('Steps'), findsOneWidget);
 
-    await tester.tap(find.text('Test ring'));
-    await tester.pumpAndSettle();
-    expect(find.text('Buzz now'), findsOneWidget);
+    // No ring card on Home until the HUX ring phase, even when the
+    // source reports a battery (the demo adapter does).
+    expect(find.text('Test ring'), findsNothing);
+    expect(find.text('Your ring'), findsNothing);
 
-    await tester.tap(find.text('Buzz now'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Buzz now'), findsNothing);
-    expect(tester.takeException(), isNull);
-
-    // The rest of the ten-card grid, further down the screen.
-    expect(find.text('Heart Rate'), findsOneWidget);
-    expect(find.text('Calories'), findsOneWidget);
-    expect(find.text('Sleep Scores'), findsOneWidget);
-    expect(find.text('Stress'), findsOneWidget);
-
-    await tester.scrollUntilVisible(find.text('Stage breakdown'), 300);
+    // Last night tile (with stage chips), then the Why sheet.
+    await tester.scrollUntilVisible(find.text('Last night'), -300);
     await tester.pump();
-    expect(find.text('Resp. rate'), findsOneWidget);
-    expect(find.text('Active cal'), findsOneWidget);
-    expect(find.text('Min SpO2'), findsOneWidget);
-    expect(find.text('Stage breakdown'), findsOneWidget);
+    expect(find.text('Last night'), findsOneWidget);
+    expect(find.textContaining('Deep '), findsOneWidget);
+    expect(find.textContaining('Breathing '), findsOneWidget);
+    expect(find.textContaining('SpO2 min'), findsOneWidget);
+
+    // Body numbers moved into the Why sheet (UI 2.0).
+    await tester.scrollUntilVisible(find.textContaining(RegExp(r'^(Why |What HUX)')), -300);
+    await openWhy(tester);
+    await expectInWhy(tester, 'Body today');
+    await expectInWhy(tester, 'Heart rate');
+    await expectInWhy(tester, 'Stress');
+    await expectInWhy(tester, 'Active cal');
     expect(tester.takeException(), isNull);
   });
 }

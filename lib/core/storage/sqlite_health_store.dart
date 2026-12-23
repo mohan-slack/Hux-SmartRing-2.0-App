@@ -40,7 +40,7 @@ class SqliteHealthStore implements HealthStore {
   /// json TEXT)`, so a lifestyle mode is just a row under its own
   /// [LifestyleModeId] key, disjoint from the [ModeId] keys event modes
   /// use. No new column, no new table, no version bump.
-  static const _schemaVersion = 3;
+  static const _schemaVersion = 5;
 
   /// Event-mode keys in the shared `mode_state` table — used to scope
   /// [saveModeState]/[loadModeState]/[clearModeState] so they only ever
@@ -91,7 +91,9 @@ class SqliteHealthStore implements HealthStore {
         avg_hrv INTEGER,
         min_spo2 INTEGER,
         avg_temp REAL,
-        avg_resp_rate REAL
+        avg_resp_rate REAL,
+        hrv_source TEXT,
+        source_ids TEXT
       )
     ''');
     await db.execute('''
@@ -141,6 +143,14 @@ class SqliteHealthStore implements HealthStore {
       await db.execute(
           'ALTER TABLE sleep_sessions ADD COLUMN avg_resp_rate REAL');
     }
+    if (oldVersion < 4) {
+      // v3->v4: which app the night's HRV came from (NULL for old rows).
+      await db.execute('ALTER TABLE sleep_sessions ADD COLUMN hrv_source TEXT');
+    }
+    if (oldVersion < 5) {
+      // v4->v5: the source app's sample ids per night (for deletions).
+      await db.execute('ALTER TABLE sleep_sessions ADD COLUMN source_ids TEXT');
+    }
   }
 
   // ---- snapshots ----------------------------------------------------
@@ -148,26 +158,41 @@ class SqliteHealthStore implements HealthStore {
   @override
   Future<int> saveSnapshots(List<HealthSnapshot> snapshots) async {
     if (snapshots.isEmpty) return 0;
+    // Merge per column, don't replace the whole row: a re-fetched
+    // overlap bucket that is missing a metric must not blank out a value
+    // already stored. A NEW non-null value still wins (the ring is the
+    // source of truth). Two statements instead of SQLite UPSERT because
+    // UPSERT needs SQLite 3.24+, newer than Android 8-10 ship.
     final batch = _db.batch();
     for (final s in snapshots) {
-      batch.insert(
-        'snapshots',
-        {
-          'ts': s.timestamp.toUtc().millisecondsSinceEpoch,
-          'hr': s.heartRateBpm,
-          'hrv': s.hrvMs,
-          'spo2': s.spo2Percent,
-          'temp': s.skinTempCelsius,
-          'steps': s.steps,
-          'resp_rate': s.respiratoryRateBrpm,
-          'active_kcal': s.activeEnergyKcal,
-          'stress': s.stressIndex,
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      final ts = s.timestamp.toUtc().millisecondsSinceEpoch;
+      batch.insert('snapshots', {'ts': ts},
+          conflictAlgorithm: ConflictAlgorithm.ignore);
+      batch.rawUpdate('''
+        UPDATE snapshots SET
+          hr = COALESCE(?, hr),
+          hrv = COALESCE(?, hrv),
+          spo2 = COALESCE(?, spo2),
+          temp = COALESCE(?, temp),
+          steps = COALESCE(?, steps),
+          resp_rate = COALESCE(?, resp_rate),
+          active_kcal = COALESCE(?, active_kcal),
+          stress = COALESCE(?, stress)
+        WHERE ts = ?
+      ''', [
+        s.heartRateBpm,
+        s.hrvMs,
+        s.spo2Percent,
+        s.skinTempCelsius,
+        s.steps,
+        s.respiratoryRateBrpm,
+        s.activeEnergyKcal,
+        s.stressIndex,
+        ts,
+      ]);
     }
-    final results = await batch.commit(noResult: false);
-    return results.length;
+    await batch.commit(noResult: true);
+    return snapshots.length;
   }
 
   HealthSnapshot _snapshotFromRow(Map<String, Object?> r) => HealthSnapshot(
@@ -213,11 +238,33 @@ class SqliteHealthStore implements HealthStore {
     await _db.transaction((txn) async {
       for (final session in sessions) {
         final bedtimeMs = session.bedtime.toUtc().millisecondsSinceEpoch;
+        final wakeMs = session.wakeTime.toUtc().millisecondsSinceEpoch;
 
-        // Replace-by-bedtime: remove any previous version of this night.
-        // Segments cascade-delete via the foreign key.
+        // Never let a FRAGMENT replace a whole night: if a stored night
+        // overlapping this one is longer and this one sits inside it
+        // (a re-sync that only saw the tail of the night), keep the
+        // stored one. A longer or different night still replaces it.
+        final overlapping = await txn.query('sleep_sessions',
+            columns: ['bedtime', 'wake_time'],
+            where: 'bedtime = ? OR (bedtime < ? AND wake_time > ?)',
+            whereArgs: [bedtimeMs, wakeMs, bedtimeMs]);
+        const slackMs = 5 * 60 * 1000;
+        final isFragment = overlapping.any((r) {
+          final b = r['bedtime'] as int;
+          final w = r['wake_time'] as int;
+          final inside = bedtimeMs >= b - slackMs && wakeMs <= w + slackMs;
+          return inside && (w - b) > (wakeMs - bedtimeMs) + slackMs;
+        });
+        if (isFragment) continue;
+
+        // Replace any stored session that OVERLAPS this one in time, not
+        // just one with the identical bedtime: a night first synced
+        // mid-sleep is stored partially, then re-fetched whole with a
+        // different start. Matching only on bedtime kept both as two
+        // "nights". Segments cascade-delete via the foreign key.
         await txn.delete('sleep_sessions',
-            where: 'bedtime = ?', whereArgs: [bedtimeMs]);
+            where: 'bedtime = ? OR (bedtime < ? AND wake_time > ?)',
+            whereArgs: [bedtimeMs, wakeMs, bedtimeMs]);
 
         final sessionId = await txn.insert('sleep_sessions', {
           'bedtime': bedtimeMs,
@@ -227,6 +274,8 @@ class SqliteHealthStore implements HealthStore {
           'min_spo2': session.minSpo2Percent,
           'avg_temp': session.avgSkinTempCelsius,
           'avg_resp_rate': session.avgRespiratoryRateBrpm,
+          'hrv_source': session.hrvSource,
+          'source_ids': session.sourceIds.isEmpty ? null : session.sourceIds.join('\n'),
         });
 
         final batch = txn.batch();
@@ -243,6 +292,22 @@ class SqliteHealthStore implements HealthStore {
       }
     });
     return saved;
+  }
+
+  @override
+  Future<int> deleteSleepBySourceIds(Set<String> ids) async {
+    if (ids.isEmpty) return 0;
+    final rows = await _db.query('sleep_sessions',
+        columns: ['id', 'source_ids'], where: 'source_ids IS NOT NULL');
+    final doomed = [
+      for (final r in rows)
+        if ((r['source_ids'] as String).split('\n').any(ids.contains)) r['id'] as int,
+    ];
+    if (doomed.isEmpty) return 0;
+    // Segments go with them (ON DELETE CASCADE).
+    await _db.delete('sleep_sessions',
+        where: 'id IN (${List.filled(doomed.length, '?').join(',')})', whereArgs: doomed);
+    return doomed.length;
   }
 
   Future<List<SleepSession>> _sessionsFromRows(
@@ -277,6 +342,8 @@ class SqliteHealthStore implements HealthStore {
         minSpo2Percent: r['min_spo2'] as int?,
         avgSkinTempCelsius: (r['avg_temp'] as num?)?.toDouble(),
         avgRespiratoryRateBrpm: (r['avg_resp_rate'] as num?)?.toDouble(),
+        hrvSource: r['hrv_source'] as String?,
+        sourceIds: (r['source_ids'] as String?)?.split('\n').where((x) => x.isNotEmpty).toList() ?? const [],
       ));
     }
     return sessions;
@@ -297,12 +364,26 @@ class SqliteHealthStore implements HealthStore {
     return _sessionsFromRows(_db, rows);
   }
 
+  /// "Last night" = the LONGEST session that ended within
+  /// [mainSleepWindow] of the most recent one — so an afternoon nap, or
+  /// the short second half of a night split by a long awake gap
+  /// (Suhoor, a baby), never gets scored as the whole night.
+  static const mainSleepWindow = Duration(hours: 16);
+
   @override
   Future<SleepSession?> latestSleepSession() async {
-    final rows =
+    final latest =
         await _db.query('sleep_sessions', orderBy: 'bedtime DESC', limit: 1);
-    if (rows.isEmpty) return null;
+    if (latest.isEmpty) return null;
+    final latestWake = latest.first['wake_time'] as int;
+    final rows = await _db.query(
+      'sleep_sessions',
+      where: 'wake_time >= ?',
+      whereArgs: [latestWake - mainSleepWindow.inMilliseconds],
+      orderBy: 'bedtime DESC',
+    );
     final list = await _sessionsFromRows(_db, rows);
+    list.sort((a, b) => b.totalSleep.compareTo(a.totalSleep));
     return list.first;
   }
 
@@ -330,6 +411,58 @@ class SqliteHealthStore implements HealthStore {
       },
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
+  }
+
+  // ---- data owner (shared-device privacy) ---------------------------
+
+  static const _ownerKey = 'data_owner_id';
+
+  @override
+  Future<String?> dataOwnerId() async {
+    final rows =
+        await _db.query('meta', where: 'key = ?', whereArgs: [_ownerKey]);
+    if (rows.isEmpty) return null;
+    return rows.first['value'] as String;
+  }
+
+  @override
+  Future<void> setDataOwnerId(String userId) async {
+    await _db.insert(
+      'meta',
+      {'key': _ownerKey, 'value': userId},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  // ---- generic settings ---------------------------------------------
+
+  // Prefixed so a setting can never collide with the watermark/owner
+  // keys that share the meta table.
+  static String _settingKey(String key) => 'setting:$key';
+
+  @override
+  Future<String?> readSetting(String key) async {
+    final rows = await _db
+        .query('meta', where: 'key = ?', whereArgs: [_settingKey(key)]);
+    if (rows.isEmpty) return null;
+    return rows.first['value'] as String;
+  }
+
+  @override
+  Future<void> writeSetting(String key, String value) async {
+    await _db.insert(
+      'meta',
+      {'key': _settingKey(key), 'value': value},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  @override
+  Future<Map<String, String>> allSettings() async {
+    final rows = await _db.query('meta', where: 'key LIKE ?', whereArgs: ['setting:%']);
+    return {
+      for (final r in rows) (r['key'] as String).substring('setting:'.length): r['value'] as String,
+    };
   }
 
   // ---- event modes ---------------------------------------------------
@@ -447,6 +580,19 @@ class SqliteHealthStore implements HealthStore {
       await txn.delete('snapshots');
       await txn.delete('meta');
       await txn.delete('mode_state');
+    });
+  }
+
+  /// Deletes synced readings (snapshots, nights, the sync watermark) but
+  /// keeps settings: profile, food log, check-ins, consents. Used when
+  /// the data source changes (demo ring → real health app), so simulated
+  /// nights never mix with real ones.
+  Future<void> clearSyncedReadings() async {
+    await _db.transaction((txn) async {
+      await txn.delete('sleep_segments');
+      await txn.delete('sleep_sessions');
+      await txn.delete('snapshots');
+      await txn.delete('meta', where: 'key = ?', whereArgs: [_watermarkKey]);
     });
   }
 

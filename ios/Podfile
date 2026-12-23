@@ -1,5 +1,6 @@
 # health (the dev-only Health-Store adapter) requires iOS 14+.
-platform :ios, '14.0'
+# 15.5: Google ML Kit text recognition (Health Vault scanning).
+platform :ios, '15.5'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
@@ -25,12 +26,21 @@ end
 
 require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelper'), flutter_root)
 
+# Apple Silicon iOS 26+ simulators: Google's ML Kit pods have no
+# arm64-simulator slice. google_mlkit_commons ships an opt-in helper that
+# relabels the slice for simulator builds (see its README). Loaded only if
+# present, so device builds are unaffected when it is missing.
+mlkit_sim_helper = File.join(__dir__, '.symlinks', 'plugins', 'google_mlkit_commons', 'ios', 'scripts', 'apple_silicon_simulator')
+require mlkit_sim_helper if File.exist?("#{mlkit_sim_helper}.rb")
+
 flutter_ios_podfile_setup
 
 target 'Runner' do
   use_frameworks!
 
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
+  # Health Vault: read Hindi (Devanagari) prescriptions and reports on the phone.
+  pod 'GoogleMLKit/TextRecognitionDevanagari', '9.0.0'
   target 'RunnerTests' do
     inherit! :search_paths
   end
@@ -40,4 +50,5 @@ post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
   end
+  mlkit_apple_silicon_simulator_patch(installer) if defined?(mlkit_apple_silicon_simulator_patch)
 end

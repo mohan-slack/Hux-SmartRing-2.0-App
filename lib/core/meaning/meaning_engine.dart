@@ -24,6 +24,7 @@ import '../ring/ring_models.dart';
 import 'baseline.dart';
 import 'content/action_content.dart';
 import 'daily_readout.dart';
+import 'hux_charge.dart';
 import 'sleep_wording.dart';
 
 class MeaningEngine {
@@ -80,6 +81,9 @@ class MeaningEngine {
   /// data back into the score would double-count one signal.
   static const stressHrvDepressionCeilingPct = 0.40;
 
+  /// Typical awake HRV as a share of overnight HRV.
+  static const daytimeHrvFactor = 0.75;
+
   // ---- Combined-score cutoffs for the overall RecoveryState -----------
   static const rechargedThreshold = 3;
   static const steadyThreshold = 0;
@@ -103,6 +107,7 @@ class MeaningEngine {
     required List<HealthSnapshot> todaySnapshots,
     bool nightShiftActive = false,
     bool excludeDaytimeFood = false,
+    RecoveryState? stateOverride,
   }) {
     if (baseline.insufficient) {
       return DailyReadout.learning(date, daysOfData: baseline.daysOfData);
@@ -146,7 +151,11 @@ class MeaningEngine {
     // so having MORE data would perversely read as LOWER quality.
     if (respRateScore != null) total += respRateScore * respRateWeight;
 
-    final state = _stateFromTotal(total);
+    // ONE source of truth: when the caller has a Charge, its morning
+    // number decides the state (and so the headline), so the words can
+    // never contradict the number (e.g. "Running low" vs "normal range").
+    // The signal scores still pick the details in the text.
+    final state = stateOverride ?? _stateFromTotal(total);
     final quality = considered == 4
         ? DataQuality.full
         : (considered >= 2 ? DataQuality.partial : DataQuality.sparse);
@@ -172,6 +181,16 @@ class MeaningEngine {
       activeEnergyKcal: activeEnergyKcal,
       currentHeartRateBpm: currentHeartRateBpm,
     );
+  }
+
+  /// The recovery state that matches a morning Charge — the same
+  /// cut-offs as the Charge labels (Fully charged / Good to go / Running
+  /// low / Recharge today).
+  static RecoveryState stateForCharge(int morningCharge) {
+    if (morningCharge >= HuxChargeCalculator.fullAt) return RecoveryState.recharged;
+    if (morningCharge >= HuxChargeCalculator.goodAt) return RecoveryState.steady;
+    if (morningCharge >= HuxChargeCalculator.lowAt) return RecoveryState.stretched;
+    return RecoveryState.rundown;
   }
 
   // ---- signal scoring: each returns -2..+1, or null if unavailable ----
@@ -208,7 +227,13 @@ class MeaningEngine {
     }
 
     final totalMinutes = last.inMinutes;
-    if (totalMinutes > 0) {
+    // Only judge deep sleep when the source actually reports stages.
+    // Phones, many bands and manual entries give one plain "asleep"
+    // block (mapped to light): deep 0 there means "not measured", not
+    // "no deep sleep" — penalising it docked those users every night.
+    final hasStages = lastNight.stageTotal(SleepStage.deep) > Duration.zero ||
+        lastNight.stageTotal(SleepStage.rem) > Duration.zero;
+    if (totalMinutes > 0 && hasStages) {
       final deepMinutes = lastNight.stageTotal(SleepStage.deep).inMinutes;
       if (deepMinutes / totalMinutes < minDeepSleepFraction) {
         score = (score - 1).clamp(-2, 1);
@@ -269,7 +294,11 @@ class MeaningEngine {
     if (todayHrv.isEmpty) return null;
 
     final avgHrv = todayHrv.reduce((a, b) => a + b) / todayHrv.length;
-    final depression = (baseHrv - avgHrv) / baseHrv; // positive = below baseline
+    // The baseline is OVERNIGHT HRV; awake HRV normally sits well below
+    // it. Comparing against the raw night value read "stressed" every
+    // day — compare against the expected daytime level instead.
+    final dayBase = baseHrv * daytimeHrvFactor;
+    final depression = (dayBase - avgHrv) / dayBase; // positive = below usual
     final normalized =
         (depression / stressHrvDepressionCeilingPct).clamp(0.0, 1.0);
     return (normalized * 100).round();

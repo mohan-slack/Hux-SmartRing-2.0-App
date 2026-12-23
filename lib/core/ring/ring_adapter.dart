@@ -51,10 +51,15 @@ class SyncResult {
   final List<SleepSession> sleepSessions;
   final DateTime syncedUpTo;
 
+  /// Ids of sleep samples deleted in the source app since the last sync;
+  /// stored nights built from them are removed.
+  final Set<String> deletedSleepIds;
+
   const SyncResult({
     required this.snapshots,
     required this.sleepSessions,
     required this.syncedUpTo,
+    this.deletedSleepIds = const {},
   });
 
   bool get isEmpty => snapshots.isEmpty && sleepSessions.isEmpty;
@@ -62,7 +67,11 @@ class SyncResult {
 
 class RingConnectionException implements Exception {
   final String message;
-  const RingConnectionException(this.message);
+
+  /// False when trying again can't help (e.g. the user denied health
+  /// access): the sync then fails at once instead of re-prompting.
+  final bool retryable;
+  const RingConnectionException(this.message, {this.retryable = true});
   @override
   String toString() => 'RingConnectionException: $message';
 }

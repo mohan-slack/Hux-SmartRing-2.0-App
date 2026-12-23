@@ -12,15 +12,16 @@
 /// Hot Pink is the new hero accent doing the glowing, in the same role
 /// mint played before.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'hux_fonts.dart';
 
 import 'hux_tokens.dart';
 
 ThemeData buildHuxTheme() {
   final colorScheme = ColorScheme.fromSeed(
     seedColor: HuxColors.accentPurple,
-    brightness: Brightness.dark,
+    brightness: HuxPalette.current.dark ? Brightness.dark : Brightness.light,
   ).copyWith(
     primary: HuxColors.accentPink,
     onPrimary: HuxColors.inkOnAccent,
@@ -49,12 +50,21 @@ ThemeData buildHuxTheme() {
 
   return ThemeData(
     useMaterial3: true,
-    brightness: Brightness.dark,
+    brightness: HuxPalette.current.dark ? Brightness.dark : Brightness.light,
     scaffoldBackgroundColor: HuxColors.bg,
     colorScheme: colorScheme,
     textTheme: textTheme,
+    appBarTheme: AppBarTheme(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      foregroundColor: HuxColors.ink,
+      centerTitle: false,
+      titleTextStyle: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+    ),
     dividerColor: HuxColors.hairline,
-    dividerTheme: const DividerThemeData(
+    dividerTheme: DividerThemeData(
       color: HuxColors.hairline,
       thickness: 1,
       space: HuxSpacing.xxl,
@@ -63,18 +73,18 @@ ThemeData buildHuxTheme() {
     // fill + glass stroke over the dark stage. Hero panels that want
     // the highlight/glow treatment use GlassPanel instead.
     cardTheme: CardThemeData(
-      color: HuxColors.glassFillBottom,
+      color: HuxColors.card,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(HuxRadii.card),
-        side: const BorderSide(color: HuxColors.glassStroke),
+        side: BorderSide(color: HuxColors.glassStroke),
       ),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: HuxColors.glassFillTop,
+      backgroundColor: HuxColors.cardElevated,
       selectedColor: _overCard(HuxColors.accentPink, HuxOpacity.activeCardWash),
-      side: const BorderSide(color: HuxColors.glassStroke),
+      side: BorderSide(color: HuxColors.glassStroke),
       labelStyle: textTheme.labelLarge?.copyWith(color: HuxColors.ink),
       deleteIconColor: HuxColors.mutedText,
       shape: RoundedRectangleBorder(
@@ -109,29 +119,29 @@ ThemeData buildHuxTheme() {
         backgroundColor: WidgetStateProperty.resolveWith((states) {
           return states.contains(WidgetState.selected)
               ? HuxColors.accentPink
-              : HuxColors.glassFillTop;
+              : HuxColors.card;
         }),
         foregroundColor: WidgetStateProperty.resolveWith((states) {
           return states.contains(WidgetState.selected)
               ? HuxColors.inkOnAccent
               : HuxColors.ink;
         }),
-        side: const WidgetStatePropertyAll(
+        side: WidgetStatePropertyAll(
             BorderSide(color: HuxColors.glassStroke)),
         minimumSize: const WidgetStatePropertyAll(Size(0, huxMinTapTarget)),
         textStyle: WidgetStatePropertyAll(textTheme.labelLarge),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: HuxColors.cardElevated,
-      contentTextStyle: textTheme.bodyMedium?.copyWith(color: HuxColors.ink),
-      actionTextColor: HuxColors.accentPink,
+      backgroundColor: const Color(0xFF2A2140),
+      contentTextStyle: textTheme.bodyMedium?.copyWith(color: HuxColors.onVivid),
+      actionTextColor: const Color(0xFFFFB3DC),
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(HuxSpacing.sm),
       ),
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(
+    progressIndicatorTheme: ProgressIndicatorThemeData(
       color: HuxColors.accentPink,
       circularTrackColor: HuxColors.hairline,
     ),
@@ -143,32 +153,41 @@ ThemeData buildHuxTheme() {
       titleTextStyle: textTheme.titleLarge,
       contentTextStyle: textTheme.bodyMedium,
     ),
-    bottomSheetTheme: const BottomSheetThemeData(
+    bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: HuxColors.card,
+      dragHandleColor: HuxColors.glassStroke,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
+      shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(HuxRadii.card)),
       ),
     ),
-    listTileTheme: const ListTileThemeData(
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? HuxColors.onVivid : HuxColors.mutedText),
+      trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? HuxColors.accentPurple : HuxColors.cardElevated),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? HuxColors.accentPurple : HuxColors.glassStroke),
+    ),
+    listTileTheme: ListTileThemeData(
       textColor: HuxColors.ink,
       iconColor: HuxColors.mutedText,
       minVerticalPadding: HuxSpacing.md,
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: HuxColors.glassFillBottom,
+      fillColor: HuxColors.card,
       labelStyle: textTheme.bodyMedium?.copyWith(color: HuxColors.mutedText),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(HuxSpacing.sm),
-        borderSide: const BorderSide(color: HuxColors.glassStroke),
+        borderRadius: BorderRadius.circular(HuxSpacing.md),
+        borderSide: BorderSide(color: HuxColors.glassStroke),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(HuxSpacing.sm),
-        borderSide: const BorderSide(color: HuxColors.glassStroke),
+        borderRadius: BorderRadius.circular(HuxSpacing.md),
+        borderSide: BorderSide(color: HuxColors.glassStroke),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(HuxSpacing.sm),
+        borderRadius: BorderRadius.circular(HuxSpacing.md),
         borderSide: const BorderSide(color: HuxColors.accentPink),
       ),
     ),
@@ -176,7 +195,7 @@ ThemeData buildHuxTheme() {
       style: FilledButton.styleFrom(
         backgroundColor: HuxColors.accentPink,
         foregroundColor: HuxColors.inkOnAccent,
-        disabledBackgroundColor: HuxColors.glassFillTop,
+        disabledBackgroundColor: HuxColors.hairline,
         disabledForegroundColor: HuxColors.mutedText,
         minimumSize: const Size(0, huxMinTapTarget),
         shape: RoundedRectangleBorder(
@@ -224,10 +243,33 @@ double _h1Tracking(double fontSize) => fontSize * -0.01;
 double _bodyTracking(double fontSize) => fontSize * 0.02;
 
 TextTheme _huxTextTheme() {
-  final base = GoogleFonts.urbanistTextTheme().apply(
-    bodyColor: HuxColors.ink,
-    displayColor: HuxColors.ink,
-  );
+  // Built here (not with GoogleFonts.plusJakartaSansTextTheme) so the
+  // TextTheme is material_ui's: google_fonts still returns the older
+  // Flutter-material type.
+  final m = ThemeData.light().textTheme;
+  TextStyle? jakarta(TextStyle? s) => s == null ? null : GoogleFonts.plusJakartaSans(textStyle: s);
+  final base = m
+      .copyWith(
+        displayLarge: jakarta(m.displayLarge),
+        displayMedium: jakarta(m.displayMedium),
+        displaySmall: jakarta(m.displaySmall),
+        headlineLarge: jakarta(m.headlineLarge),
+        headlineMedium: jakarta(m.headlineMedium),
+        headlineSmall: jakarta(m.headlineSmall),
+        titleLarge: jakarta(m.titleLarge),
+        titleMedium: jakarta(m.titleMedium),
+        titleSmall: jakarta(m.titleSmall),
+        bodyLarge: jakarta(m.bodyLarge),
+        bodyMedium: jakarta(m.bodyMedium),
+        bodySmall: jakarta(m.bodySmall),
+        labelLarge: jakarta(m.labelLarge),
+        labelMedium: jakarta(m.labelMedium),
+        labelSmall: jakarta(m.labelSmall),
+      )
+      .apply(
+        bodyColor: HuxColors.ink,
+        displayColor: HuxColors.ink,
+      );
 
   // H1-role slots (display/headline): Medium weight, 120% line height,
   // -1% tracking — the reference spec's "H1 Title" spelled out exactly
@@ -235,10 +277,10 @@ TextTheme _huxTextTheme() {
   // spec's literal 64sp everywhere (that size is a hero/marketing
   // scale; in-app headlines stay at their existing, screen-tested
   // sizes — only the WEIGHT/HEIGHT/TRACKING recipe carries over).
-  TextStyle h1(TextStyle? textStyle, double fontSize) => GoogleFonts.urbanist(
+  TextStyle h1(TextStyle? textStyle, double fontSize) => huxSora(
         textStyle: textStyle,
         fontSize: fontSize,
-        fontWeight: FontWeight.w500,
+        fontWeight: FontWeight.w600,
         height: 1.2,
         letterSpacing: _h1Tracking(fontSize),
       );
@@ -257,36 +299,42 @@ TextTheme _huxTextTheme() {
     // Story paragraphs read here (bodyLarge): 1.6 line height for
     // comfortable long-form reading (kept from the first pass — the
     // reference spec's 120% is for shorter UI copy, not paragraphs).
-    bodyLarge: GoogleFonts.urbanist(
+    bodyLarge: GoogleFonts.plusJakartaSans(
       textStyle: base.bodyLarge,
       height: 1.6,
       letterSpacing: _bodyTracking(base.bodyLarge?.fontSize ?? 16),
       color: HuxColors.ink,
     ),
-    bodyMedium: GoogleFonts.urbanist(
+    // Titles (app bars, dialogs) share the display face with the numbers.
+    titleLarge: huxSora(textStyle: base.titleLarge, fontWeight: FontWeight.w700),
+    titleMedium: GoogleFonts.plusJakartaSans(textStyle: base.titleMedium, fontWeight: FontWeight.w700),
+    // The default for every Text without its own weight: Medium, so
+    // small text stays crisp on both light and dark.
+    bodyMedium: GoogleFonts.plusJakartaSans(
       textStyle: base.bodyMedium,
+      fontWeight: FontWeight.w500,
       height: 1.2,
       letterSpacing: _bodyTracking(base.bodyMedium?.fontSize ?? 14),
       color: HuxColors.ink,
     ),
-    bodySmall: GoogleFonts.urbanist(
+    bodySmall: GoogleFonts.plusJakartaSans(
       textStyle: base.bodySmall,
       height: 1.2,
       letterSpacing: _bodyTracking(base.bodySmall?.fontSize ?? 12),
       color: HuxColors.mutedText,
     ),
-    labelLarge: GoogleFonts.urbanist(
+    labelLarge: GoogleFonts.plusJakartaSans(
       textStyle: base.labelLarge,
       fontWeight: FontWeight.w600,
       letterSpacing: _bodyTracking(base.labelLarge?.fontSize ?? 14),
       color: HuxColors.ink,
     ),
-    labelMedium: GoogleFonts.urbanist(
+    labelMedium: GoogleFonts.plusJakartaSans(
       textStyle: base.labelMedium,
       letterSpacing: _bodyTracking(base.labelMedium?.fontSize ?? 12),
       color: HuxColors.mutedText,
     ),
-    labelSmall: GoogleFonts.urbanist(
+    labelSmall: GoogleFonts.plusJakartaSans(
       textStyle: base.labelSmall,
       letterSpacing: _bodyTracking(base.labelSmall?.fontSize ?? 11),
       color: HuxColors.mutedText,

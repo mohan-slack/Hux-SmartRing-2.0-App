@@ -24,6 +24,10 @@ abstract class HealthStore {
   /// re-saving a session replaces it and its segments atomically.
   Future<int> saveSleepSessions(List<SleepSession> sessions);
 
+  /// Removes stored nights built from any of these source sample ids
+  /// (the source app deleted them). Returns how many nights went.
+  Future<int> deleteSleepBySourceIds(Set<String> ids);
+
   /// Snapshots in [from, to), oldest first.
   Future<List<HealthSnapshot>> snapshotsBetween(DateTime from, DateTime to);
 
@@ -40,6 +44,21 @@ abstract class HealthStore {
   /// ring. Null before the first ever sync.
   Future<DateTime?> lastSyncedUpTo();
   Future<void> setLastSyncedUpTo(DateTime instant);
+
+  /// The account id whose health data is currently on this device, or
+  /// null if unclaimed. Lets the app wipe local data when a DIFFERENT
+  /// account signs in on a shared phone (see local_data_guard.dart).
+  Future<String?> dataOwnerId();
+  Future<void> setDataOwnerId(String userId);
+
+  /// Small key-value app settings (profile answers, feature-open
+  /// counts). Values are opaque strings (usually JSON). Wiped by
+  /// [deleteAllData] like everything else.
+  Future<String?> readSetting(String key);
+  Future<void> writeSetting(String key, String value);
+
+  /// Every setting, for "Download my data" (DPDP right to a copy).
+  Future<Map<String, String>> allSettings();
 
   /// Wipe everything. Used by "delete my data" (a DPDP requirement)
   /// and by tests. Irreversible by design.

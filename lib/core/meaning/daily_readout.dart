@@ -7,6 +7,9 @@
 /// names a disease, or alarms. Worst-case wording is "your body is
 /// working harder than usual" — never "you might be sick."
 
+import 'day_plan.dart';
+import 'hux_charge.dart';
+
 /// How today is read, relative to the user's OWN baseline.
 /// [learning] means the baseline itself is insufficient (< 3 days of
 /// history) — there is no reading to give yet, just an honest state.
@@ -49,6 +52,13 @@ class DailyReadout {
   /// opens. Null when today has no heart-rate readings yet.
   final int? currentHeartRateBpm;
 
+  /// The 1–100 HUX Charge (see hux_charge.dart). Null only when no
+  /// calculator ran (e.g. tests building a readout by hand).
+  final HuxCharge? charge;
+
+  /// Today's effort + tonight's target bedtime (see day_plan.dart).
+  final DayPlan? plan;
+
   const DailyReadout({
     required this.date,
     required this.state,
@@ -59,7 +69,43 @@ class DailyReadout {
     this.stressIndex,
     this.activeEnergyKcal,
     this.currentHeartRateBpm,
+    this.charge,
+    this.plan,
   });
+
+  /// Same readout with [charge] (and optionally [plan]) attached.
+  DailyReadout withCharge(HuxCharge? charge, {DayPlan? plan}) => DailyReadout(
+        date: date,
+        state: state,
+        headline: headline,
+        meaning: meaning,
+        actions: actions,
+        dataQuality: dataQuality,
+        stressIndex: stressIndex,
+        activeEnergyKcal: activeEnergyKcal,
+        currentHeartRateBpm: currentHeartRateBpm,
+        charge: charge,
+        plan: plan,
+      );
+
+  /// No sleep has EVER arrived (phone only, or a watch that isn't worn to
+  /// bed). Charge can't exist yet — say so plainly and lead with what
+  /// does work today (steps), instead of "learning" forever.
+  factory DailyReadout.noSleepYet(DateTime date, {int? stepsToday, int? stepGoal}) => DailyReadout(
+        date: date,
+        state: RecoveryState.learning,
+        headline: 'Still learning your body — steps work already',
+        meaning: "HUX hasn't got any sleep yet, so there's no Charge. Tell HUX how you slept each morning "
+            '(two taps) and Charge starts after 3 nights. Steps, plans, food and journal work right away.',
+        actions: [
+          if (stepsToday != null && stepGoal != null)
+            'Walk toward today\'s goal: $stepsToday of $stepGoal steps'
+          else
+            'Take a 10-minute walk after your next meal',
+          'Each morning, tell HUX when you slept and how rested you feel',
+        ],
+        dataQuality: DataQuality.sparse,
+      );
 
   /// The "still learning your body" readout shown while the baseline
   /// is being established. Not an error state — a normal early-days one.
@@ -72,7 +118,7 @@ class DailyReadout {
             'needs a few more days ($daysOfData so far) before it can '
             'tell you what today means for you.',
         actions: const [
-          'Keep wearing your ring, including overnight',
+          'Keep your watch or tracker on overnight, syncing to your health app',
           'Check back tomorrow — your baseline is almost ready',
         ],
         dataQuality: DataQuality.sparse,
@@ -95,9 +141,9 @@ class DailyReadout {
         headline: 'No readings from last night',
         meaning: "We didn't get usable data from last night, so there's "
             'nothing to read into today. This happens — a missed sync or '
-            'a night the ring came off.',
+            'a night your watch or tracker was off.',
         actions: const [
-          'Make sure the ring is charged and snug for tonight',
+          'Make sure your watch or tracker is charged and worn tonight',
           'Open the app after your next sync to catch up',
         ],
         dataQuality: DataQuality.sparse,

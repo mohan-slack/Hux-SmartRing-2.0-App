@@ -3,8 +3,12 @@
 /// scrollable body so a small phone + the keyboard never overflows.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
+import '../../core/auth/supabase_config.dart';
+
+import '../../theme/hux_glass.dart';
 import '../../theme/hux_tokens.dart';
 
 class AuthScaffold extends StatelessWidget {
@@ -22,7 +26,14 @@ class AuthScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
+      backgroundColor: Colors.transparent,
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(), // back arrow on pushed auth screens
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const HuxBackground(),
+          SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(HuxSpacing.xl, HuxSpacing.xxl, HuxSpacing.xl, HuxSpacing.xl),
           child: Column(
@@ -32,15 +43,15 @@ class AuthScaffold extends StatelessWidget {
                 width: double.infinity,
                 child: Center(
                   child: Image.asset(
-                    'assets/images/brand/hux-wordmark-white.png',
-                    height: 22,
+                    'assets/images/brand/hux-wordmark-dark.png',
+                    height: 28,
                     fit: BoxFit.contain,
                     semanticLabel: 'HUX',
                   ),
                 ),
               ),
               const SizedBox(height: HuxSpacing.xl),
-              Text(headline, style: Theme.of(context).textTheme.headlineLarge),
+              Text(headline, style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: HuxSpacing.sm),
               Text(subtitle, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: HuxColors.mutedText)),
               const SizedBox(height: HuxSpacing.xxl),
@@ -48,6 +59,8 @@ class AuthScaffold extends StatelessWidget {
             ],
           ),
         ),
+          ),
+        ],
       ),
     );
   }
@@ -86,6 +99,9 @@ class AuthSocialRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final google = SupabaseConfig.googleSignInEnabled;
+    final apple = SupabaseConfig.appleSignInEnabled;
+    if (!google && !apple) return const SizedBox.shrink();
     return Column(
       children: [
         Row(
@@ -100,23 +116,27 @@ class AuthSocialRow extends StatelessWidget {
           ],
         ),
         const SizedBox(height: HuxSpacing.lg),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: busy ? null : onGoogle,
-                child: const Text('Google'),
-              ),
+        // Apple's own button (App Store guideline 4.8 + HIG), iOS only.
+        if (apple)
+          AbsorbPointer(
+            absorbing: busy,
+            child: SignInWithAppleButton(
+              onPressed: onApple,
+              height: 48,
+              borderRadius: const BorderRadius.all(Radius.circular(HuxRadii.chip)),
             ),
-            const SizedBox(width: HuxSpacing.md),
-            Expanded(
-              child: OutlinedButton(
-                onPressed: busy ? null : onApple,
-                child: const Text('Apple'),
-              ),
+          ),
+        if (apple && google) const SizedBox(height: HuxSpacing.sm),
+        if (google)
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: OutlinedButton.icon(
+              onPressed: busy ? null : onGoogle,
+              icon: const Icon(Icons.g_mobiledata_rounded, size: 28),
+              label: const Text('Continue with Google'),
             ),
-          ],
-        ),
+          ),
       ],
     );
   }

@@ -1,11 +1,13 @@
 name: hux_app
-description: HUX Smart Ring companion app. Numbers -> Meaning -> Action.
+description: HUX — daily wellness readouts from your health data. Numbers -> Meaning -> Action.
 publish_to: none
-version: 0.1.0
+# version: <name>+<build>. Bump the build number (+N) for EVERY store upload.
+version: 1.0.0+1
 
 environment:
-  sdk: ">=3.3.0 <4.0.0"
-  flutter: ">=3.19.0"
+  # flutter_local_notifications 21+ needs Flutter 3.38.1 / Dart 3.10.
+  sdk: ">=3.10.0 <4.0.0"
+  flutter: ">=3.38.1"
 
 dependencies:
   flutter:
@@ -15,20 +17,97 @@ dependencies:
   fl_chart: ^0.66.2
   health: ^13.3.1
   google_fonts: ^6.3.2
-  flutter_reactive_ble: ^5.4.2
   supabase_flutter: ^2.15.4
+  image_picker: ^1.1.2
+  # Voice meal logging (phone's own speech recognizer).
+  speech_to_text: ^7.0.0
+  image: ^4.2.0
+  wakelock_plus: ^1.2.8
+  # Looping, muted 3D exercise clips (bundled assets, no network).
+  video_player: ^2.9.2
+  # Running plans: GPS distance and pace while the session screen is open.
+  geolocator: ^14.0.2
+  flutter_local_notifications: ^22.3.2
+  timezone: ^0.11.2
+  flutter_timezone: ^5.1.1
+  flutter_tts: ^4.2.5
+  # Tap-to-call help numbers (112, 108, Tele-MANAS) in coach chat.
+  url_launcher: ^6.3.1
+  # Oura connect: in-app browser sign-in with a hux:// callback.
+  flutter_web_auth_2: ^6.1.0
+  # "Download my data" (DPDP right to a copy): share the JSON export.
+  # 13.x: file_picker 13 needs win32 6 (share_plus 10 pinned win32 5).
+  share_plus: ^13.3.1
+  # Cycle lock: Face ID / fingerprint / phone PIN (Cycle settings).
+  local_auth: ^2.3.0
+  # Health Vault (lib/core/vault): AES-256-GCM records, key in the
+  # Keychain / Keystore, system document scanner, offline text reading.
+  cryptography: ^2.9.0
+  # Registers the phone's native AES-GCM automatically (faster).
+  cryptography_flutter: ^2.3.4
+  # GNM face-point model (Recovery check-ins): on-device LiteRT runtime,
+  # official successor to tflite_flutter. The 33 MB model is downloaded once
+  # (checked by SHA-256), not bundled. See lib/core/face/glr_model_store.dart.
+  flutter_litert: ^4.5.0
+  # Already in the tree via other packages; now used directly.
+  http: ^1.6.0
+  path_provider: ^2.1.6
+  # 10.x: 11.x needs win32 6, which clashes with share_plus 10.
+  flutter_secure_storage: ^10.3.4
+  cunning_document_scanner: ^3.1.0
+  # 0.16 still supports Flutter 3.38; 0.17+ needs Flutter 3.44.
+  google_mlkit_text_recognition: ^0.16.0
+  # Health Vault mirror: live camera, 478-point face mesh (on-device
+  # MediaPipe), 33-point body tracking. 0.15 shares google_mlkit_commons
+  # 0.12 with text recognition 0.16 (both stay on CocoaPods).
+  camera: ^0.12.2
+  mediapipe_face_mesh: ^3.3.0
+  google_mlkit_pose_detection: ^0.15.0
+  # Health Vault: doctor summary PDF.
+  pdf: ^3.13.1
+  # Vault: import a PDF report (pick the file, render pages to images, read them).
+  file_picker: ^13.4.1
+  printing: ^5.15.1
   google_sign_in: ^6.2.1
   sign_in_with_apple: ^7.0.1
 
+  material_ui: any
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
   sqflite_common_ffi: ^2.3.3
+  # Launch screen generator (build-time only):
+  #   dart run flutter_native_splash:create
+  # App icons are NOT generated: they come from the brand kit and live
+  # directly in ios/ and android/ (iOS light/dark/tinted need that).
+  # See docs/release/BRANDING.md.
+  flutter_native_splash: ^2.4.6
+
+# Launch screen — the aurora with the glass-charge mark, centred. The
+# Flutter intro (lib/widgets/hux_intro.dart) starts from exactly this
+# frame, so the hand-over is invisible.
+flutter_native_splash:
+  color: "#1A0B30"
+  background_image: assets/splash/splash_bg.png
+  image: assets/splash/splash_mark.png
+  android_12:
+    color: "#1A0B30"
+    image: assets/splash/splash_android12.png
+  ios_content_mode: center
+  fullscreen: false
 
 flutter:
   uses-material-design: true
   assets:
     - assets/images/modes/
-    - assets/images/welcome/
+    - assets/images/moves/
+    - assets/images/photos/
     - assets/images/brand/
+    - assets/splash/splash_bg.png
+    # Bundled fonts (google_fonts finds them by file name): no download, works offline.
+    - assets/google_fonts/
+    # 3D exercise clips + posters, made by tool/media/process_clips.py.
+    - assets/clips/
+    # GNM average head for the Face check map (Apache 2.0, see NOTICE.txt).
+    - assets/face/
