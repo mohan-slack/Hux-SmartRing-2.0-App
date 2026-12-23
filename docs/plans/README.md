@@ -24,8 +24,10 @@ claude.ai stay the source of truth; re-export to refresh. Read-only reference he
 | deep-research-wearables.md | Wearables research, open-source shortlist, 90-day roadmap | Reference |
 
 ## Current work order
-1. Pass `flutter analyze` + `flutter test test/face/ test/vault/` (accuracy recorder just added).
-2. iPhone test of GNM check-ins; start 2-week accuracy sessions.
-3. Parked items above (maintenance doc, yoga visuals).
+Done 23 Dec 2026: `flutter analyze` and `flutter test test/face/ test/vault/` pass
+with the accuracy recorder in.
+
+1. iPhone test of GNM check-ins; start 2-week accuracy sessions.
+2. Parked items above (maintenance doc, yoga visuals).
 
 See also `docs/HANDOFF_GNM.md` and `docs/ROADMAP.md`.

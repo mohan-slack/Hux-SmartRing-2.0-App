@@ -24,10 +24,10 @@ Landing copy: "A coach that reads every app you train with. And texts you first.
 
 | Idea | HUX version | Build status |
 | --- | --- | --- |
-| Today verdict | One line on Home from Charge, sleep and missed days, plus the next session, lighter when Charge is low | Building now |
-| Week plan that adapts | Walks and gym on one This week view; a missed session moves to the next free day; a low-Charge day gets the lighter version | Building now |
-| Coach speaks first | A short note after each finished session, and the morning verdict as a notification | Building now (after-session note) |
-| Home-screen widgets | Charge plus today's session on iOS and Android | Next |
+| Today verdict | One line on Home from Charge, sleep and missed days, plus the next session, lighter when Charge is low | Built |
+| Week plan that adapts | Walks and gym on one This week view; a missed session moves to the next free day; a low-Charge day gets the lighter version | Partly built: missed sessions carry over, lighter version; no combined This week view yet |
+| Coach speaks first | A short note after each finished session, and the morning verdict as a notification | Built, v1 (one note the morning after a session) |
+| Home-screen widgets | Charge plus today's session on iOS and Android | Built (iOS needs the Xcode step in `ios/HuxWidget/README.md`) |
 | Load in plain words | "This week: harder than your usual", never CTL/ATL/TSB | Later |
 | Copy style | One promise per line, confident, short | Store listing and landing page |
 

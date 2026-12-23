@@ -3,6 +3,7 @@
 Continuation notes from the Cowork session, for Claude Code. Read with CLAUDE.md.
 
 ## Working style
+- Work on `main` and push directly; no feature branches or PRs.
 - Go one step at a time. Claude edits code; Mohan runs `flutter analyze`, tests and
   builds, then pastes output. "next" / "passed" = continue.
 - Replies terse. Code, commits, security notes written normally.
@@ -10,16 +11,12 @@ Continuation notes from the Cowork session, for Claude Code. Read with CLAUDE.md
   `package:material_ui/material_ui.dart`, not flutter/material.
 
 ## Immediate next step
-1. Fix just applied: `lib/core/face/face_ratios.dart` line 68 split
-   (`double x(int i) => ...; double y(int i) => ...;`). Rerun:
-   ```
-   flutter analyze
-   flutter test test/face/ test/vault/
-   ```
-   Fix whatever remains in the new accuracy-recorder code (below).
-2. Mohan: real-iPhone test of GNM check-ins (download card, debug ms line,
+Done 23 Dec 2026: `flutter analyze` clean, `flutter test test/face/ test/vault/`
+passes (190 tests). GNM work merged to `main` (PR #1).
+
+1. Mohan: real-iPhone test of GNM check-ins (download card, debug ms line,
    "Relax your face" and turn hints, results).
-3. 2-week accuracy sessions (debug screen), then analyse exported CSV:
+2. 2-week accuracy sessions (debug screen), then analyse exported CSV:
    day-to-day spread and agreement with iPhone Face check mm. Go/no-go for an
    Android Face check estimate (Phase 4).
 
@@ -54,7 +51,7 @@ Continuation notes from the Cowork session, for Claude Code. Read with CLAUDE.md
   ~/HUX-gnm-out.
 - Tests: `test/face/*`, `test/vault/recovery_method_test.dart`.
 
-### Accuracy recorder (just built, not yet passing analyze)
+### Accuracy recorder (built; analyze and tests pass)
 - `face_ratios.dart`: FaceRatioPoints.pick (eye outer corners; cheek band at nose
   tip height; lower-face band at chin + 4.5 cm; upper cheeks vs lower forehead
   eyeY+0.02..0.045), neutral head (identity only), ratios / eye distance.
