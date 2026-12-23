@@ -3,8 +3,12 @@
 library;
 
 import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/face/glr_landmarks.dart';
+import '../../core/face/glr_service.dart';
+import '../../core/face/gnm_fitter.dart';
 import '../../core/journeys/journey_service.dart';
 import '../../core/vault/mirror_anchors.dart';
 import '../../core/vault/recovery.dart';
@@ -293,7 +297,38 @@ class RecoveryCaptureScreen extends StatefulWidget {
 
 class _RecoveryCaptureScreenState extends State<RecoveryCaptureScreen> {
   late final LiveTracker _tracker = LiveTracker(face: widget.kind.usesFace);
-  late RecoveryCapture? _capture = widget.kind == RecoveryKind.neckTurn ? null : RecoveryCapture(widget.kind, side: widget.side);
+  late RecoveryCapture? _capture = _newCapture();
+
+  /// Nose line and face balance can use GNM's face points when the model
+  /// is on the phone; neck turn and body measures stay as they are.
+  bool get _gnmKind => widget.kind == RecoveryKind.noseLine || widget.kind == RecoveryKind.faceBalance;
+  GlrMeasures? _gnm;
+
+  /// Model not on the phone yet: offer the one-time download.
+  bool _offerGnm = false;
+  double? _download;
+  String? _hint;
+  int? _gnmMs;
+
+  /// GNM points' mean uncertainty above this share of face width = frame skipped.
+  static const _maxGnmSigma = 0.02;
+
+  /// Fitted head pose limits (bench, tool/face/bench_fitter.py): ±3° of
+  /// turn matched the 2D check that worked; the phone held a little low
+  /// or high tilts the head 3–7°, so up/down allows ±10°.
+  static const _maxYaw = 3.0, _maxPitch = 10.0;
+  int? _fitMs;
+
+  String get _method => _gnm != null ? RecoveryEntry.methodGnm : RecoveryEntry.methodMediaPipe;
+
+  RecoveryCapture? _newCapture() => widget.kind == RecoveryKind.neckTurn
+      ? null
+      : RecoveryCapture(
+          widget.kind,
+          side: widget.side,
+          tryFrames: _gnm != null ? RecoveryCapture.gnmTryFrames : RecoveryCapture.defaultTryFrames,
+          method: _method,
+        );
   late NeckTurnCapture? _neck = widget.kind == RecoveryKind.neckTurn ? NeckTurnCapture() : null;
   String? _error;
   TrackedFrame _frame = const TrackedFrame();
@@ -309,8 +344,55 @@ class _RecoveryCaptureScreenState extends State<RecoveryCaptureScreen> {
   void initState() {
     super.initState();
     VaultSecure.set(true);
-    _loadBefore();
-    _start();
+    _setup();
+  }
+
+  Future<void> _setup() async {
+    if (_gnmKind) await _useGnmIfReady();
+    await _loadBefore();
+    await _start();
+  }
+
+  /// Switches to GNM when its model is on the phone and runs here.
+  Future<bool> _useGnmIfReady() async {
+    final engine = await GlrService.instance.engine();
+    if (!mounted) return false;
+    if (engine == null) {
+      final ready = await GlrService.instance.ready();
+      if (mounted) setState(() => _offerGnm = !ready);
+      return false;
+    }
+    _tracker.glr = engine;
+    _tracker.fitter = await GlrService.instance.fitter();
+    if (!mounted) return false;
+    setState(() {
+      _gnm = GlrMeasures(engine.roles);
+      _offerGnm = false;
+      _capture = _newCapture();
+    });
+    return true;
+  }
+
+  Future<void> _downloadGnm() async {
+    setState(() => _download = 0);
+    final ok = await GlrService.instance.download(onProgress: (p) {
+      if (mounted) setState(() => _download = p);
+    });
+    if (!mounted) return;
+    setState(() => _download = null);
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text("Couldn't download the face model. You can keep going with the standard check-in.")));
+      return;
+    }
+    if (_results != null) return;
+    await _tracker.stop();
+    if (await _useGnmIfReady()) {
+      await _loadBefore();
+      await _start();
+    } else {
+      await _start();
+    }
   }
 
   @override
@@ -328,7 +410,8 @@ class _RecoveryCaptureScreenState extends State<RecoveryCaptureScreen> {
         if (widget.kind == RecoveryKind.neckTurn) {
           if (s.side == BodySide.left) _before = s;
           if (s.side == BodySide.right) _beforeOther = s;
-        } else if (s.side == widget.side) {
+        } else if (s.side == widget.side && (!_gnmKind || s.latest.method == _method)) {
+          // Compare only with check-ins measured the same way.
           _before = s;
         }
       }
@@ -362,6 +445,9 @@ class _RecoveryCaptureScreenState extends State<RecoveryCaptureScreen> {
         final t = dark ? null : RecoveryMath.headTurn(f.face);
         v = t?.abs();
         _neck?.feed(t == null ? null : (_tracker.front ? t : -t));
+      case RecoveryKind.noseLine || RecoveryKind.faceBalance when _gnm != null:
+        v = _gnmValue(f, dark);
+        _capture?.feed(v);
       case RecoveryKind.noseLine:
         v = dark ? null : RecoveryMath.noseLine(f.face);
         _capture?.feed(v);
@@ -391,10 +477,52 @@ class _RecoveryCaptureScreenState extends State<RecoveryCaptureScreen> {
     });
   }
 
+  /// GNM frame → value, or null with a reason shown to the user.
+  double? _gnmValue(TrackedFrame f, bool dark) {
+    final m = _gnm!;
+    final lm = f.gnmFacePx;
+    _gnmMs = f.gnmMs;
+    if (dark) {
+      _hint = 'More light, please';
+      return null;
+    }
+    if (lm.length < m.roles.facePoints) {
+      _hint = 'Keep your face in view';
+      return null;
+    }
+    _fitMs = f.gnmFitMs;
+    final yaw = f.gnmYaw, pitch = f.gnmPitch, act = f.gnmActivity;
+    if (yaw != null && pitch != null) {
+      // 3D pose from the fitter.
+      if (yaw.abs() > _maxYaw) {
+        _hint = 'Look straight at the phone';
+        return null;
+      }
+      if (pitch.abs() > _maxPitch) {
+        _hint = 'Hold the phone at eye level';
+        return null;
+      }
+      if (act != null && act >= GnmFitter.relaxedBelow) {
+        _hint = 'Relax your face';
+        return null;
+      }
+    } else if (!m.facing(lm)) {
+      // Head shape not fitted yet (first second or so): 2D check.
+      _hint = 'Look straight at the phone';
+      return null;
+    }
+    if ((f.gnmSigma ?? 1) > _maxGnmSigma) {
+      _hint = 'Hold still';
+      return null;
+    }
+    _hint = null;
+    return widget.kind == RecoveryKind.noseLine ? m.noseLine(lm) : m.balance(lm);
+  }
+
   void _retake() {
     setState(() {
       _results = null;
-      _capture = widget.kind == RecoveryKind.neckTurn ? null : RecoveryCapture(widget.kind, side: widget.side);
+      _capture = _newCapture();
       _neck = widget.kind == RecoveryKind.neckTurn ? NeckTurnCapture() : null;
     });
     _start();
@@ -441,6 +569,7 @@ class _RecoveryCaptureScreenState extends State<RecoveryCaptureScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                     child: Text(widget.kind.how, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 15)),
                   ),
+                  if (_offerGnm) _GnmOffer(progress: _download, onDownload: _download == null ? _downloadGnm : null),
                   Expanded(
                     child: _error != null
                         ? Center(child: Text(_error!, style: const TextStyle(color: Colors.white)))
@@ -465,10 +594,13 @@ class _RecoveryCaptureScreenState extends State<RecoveryCaptureScreen> {
                       children: [
                         Text(
                           _live == null
-                              ? (widget.kind.usesFace ? 'Keep your face in view' : 'Keep the whole limb in view')
+                              ? (_hint ?? (widget.kind.usesFace ? 'Keep your face in view' : 'Keep the whole limb in view'))
                               : 'Now: ${widget.kind.unit == '%' ? '${_live!.round()}%' : '${_live!.round()}°'}',
                           style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
                         ),
+                        if (kDebugMode && _gnmMs != null)
+                          Text('Debug: GNM $_gnmMs ms per frame${_fitMs == null ? ' · fitting head shape…' : ' · fit $_fitMs ms'}',
+                              style: const TextStyle(color: Colors.white38, fontSize: 12)),
                         const SizedBox(height: 6),
                         if (tryNo != null)
                           Text('Try ${tryNo > RecoveryCapture.tries ? RecoveryCapture.tries : tryNo} of ${RecoveryCapture.tries}',
@@ -607,4 +739,41 @@ class _GuidePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_GuidePainter old) => old.frame != frame;
+}
+
+/// One-time offer: download GNM's face model for steadier face check-ins.
+class _GnmOffer extends StatelessWidget {
+  final double? progress;
+  final VoidCallback? onDownload;
+  const _GnmOffer({required this.progress, required this.onDownload});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(12)),
+      child: Row(
+        children: [
+          Expanded(
+            child: progress == null
+                ? const Text(
+                    'Steadier face check-ins: download a 33 MB face model once (Wi-Fi best). '
+                    'It runs on your phone; your camera picture never leaves it.',
+                    style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.3),
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Downloading ${(progress! * 100).round()}%', style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                      const SizedBox(height: 6),
+                      LinearProgressIndicator(value: progress, minHeight: 4, backgroundColor: Colors.white24),
+                    ],
+                  ),
+          ),
+          if (progress == null) TextButton(onPressed: onDownload, child: const Text('Download')),
+        ],
+      ),
+    );
+  }
 }

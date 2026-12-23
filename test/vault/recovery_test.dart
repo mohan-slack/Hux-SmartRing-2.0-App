@@ -34,7 +34,7 @@ void main() {
   test('a try keeps its furthest bend, but one wild frame cannot set it', () {
     final c = RecoveryCapture(RecoveryKind.kneeBend, side: BodySide.left);
     for (var t = 0; t < RecoveryCapture.tries; t++) {
-      for (var i = 0; i < RecoveryCapture.tryFrames; i++) {
+      for (var i = 0; i < RecoveryCapture.defaultTryFrames; i++) {
         // Bend up to ~100°, plus one 170° glitch per try.
         c.feed(i == 10 ? 170 : (i % 30) * 100 / 29);
       }
@@ -55,7 +55,7 @@ void main() {
 
   test('neck turn: each way separately', () {
     final n = NeckTurnCapture();
-    for (var i = 0; i < RecoveryCapture.tries * RecoveryCapture.tryFrames; i++) {
+    for (var i = 0; i < RecoveryCapture.tries * RecoveryCapture.defaultTryFrames; i++) {
       n.feed(40);
       n.feed(-60);
     }

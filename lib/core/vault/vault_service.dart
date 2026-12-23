@@ -12,6 +12,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import '../face/face_check.dart';
+import '../face/face_ratios.dart';
 import '../nudges/notifier.dart';
 import '../nudges/nudge_planner.dart';
 import '../storage/health_store.dart';
@@ -81,6 +82,10 @@ class VaultData {
   /// Weekly Face check scans, oldest first (core/face/face_check.dart).
   final List<FaceCheck> faceChecks;
 
+  /// Debug-build accuracy sessions (core/face/face_ratios.dart): numbers
+  /// only, participant codes, never names, photos or face shapes.
+  final List<AccuracySession> accuracy;
+
   const VaultData({
     this.docs = const [],
     this.taken = const {},
@@ -90,6 +95,7 @@ class VaultData {
     this.people = const [],
     this.cabinet = const [],
     this.faceChecks = const [],
+    this.accuracy = const [],
   });
 
   /// The records of one person: null = the user (with pain, fit and
@@ -103,6 +109,7 @@ class VaultData {
         people: people,
         cabinet: [for (final c in cabinet) if (c.personId == personId) c],
         faceChecks: personId == null ? faceChecks : const [],
+        accuracy: personId == null ? accuracy : const [],
       );
 
   VaultPerson? person(String? id) => id == null ? null : people.where((p) => p.id == id).firstOrNull;
@@ -116,6 +123,7 @@ class VaultData {
     List<VaultPerson>? people,
     List<StockItem>? cabinet,
     List<FaceCheck>? faceChecks,
+    List<AccuracySession>? accuracy,
   }) =>
       VaultData(
         docs: docs ?? this.docs,
@@ -126,6 +134,7 @@ class VaultData {
         people: people ?? this.people,
         cabinet: cabinet ?? this.cabinet,
         faceChecks: faceChecks ?? this.faceChecks,
+        accuracy: accuracy ?? this.accuracy,
       );
 
   List<RecoverySeries> get recoverySeries => RecoverySeries.group(recovery);
@@ -193,6 +202,7 @@ class VaultData {
         if (people.isNotEmpty) 'people': [for (final p in people) p.toJson()],
         if (cabinet.isNotEmpty) 'cabinet': [for (final c in cabinet) c.toJson()],
         if (faceChecks.isNotEmpty) 'face': [for (final f in faceChecks) f.toJson()],
+        if (accuracy.isNotEmpty) 'acc': [for (final a in accuracy) a.toJson()],
       };
 
   static VaultData fromJson(Map<String, Object?> j) => VaultData(
@@ -224,6 +234,10 @@ class VaultData {
         faceChecks: [
           for (final f in (j['face'] as List?) ?? const [])
             if (f is Map) ?FaceCheck.fromJson(f.cast<String, Object?>()),
+        ],
+        accuracy: [
+          for (final a in (j['acc'] as List?) ?? const [])
+            if (a is Map) ?AccuracySession.fromJson(a.cast<String, Object?>()),
         ],
       );
 }
@@ -525,6 +539,18 @@ class VaultService {
     } catch (_) {
       // A reminder that can't be set never blocks saving.
     }
+  }
+
+  // ---- accuracy sessions (debug builds) -------------------------------------
+
+  Future<void> addAccuracy(AccuracySession session) async {
+    final data = await load();
+    await _persist(data.copyWith(accuracy: [...data.accuracy, session]..sort((a, b) => a.at.compareTo(b.at))));
+  }
+
+  Future<void> clearAccuracy() async {
+    final data = await load();
+    await _persist(data.copyWith(accuracy: const []));
   }
 
   /// Removes one scan (e.g. a bad try).

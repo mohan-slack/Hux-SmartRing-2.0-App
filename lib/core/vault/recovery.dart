@@ -106,12 +106,31 @@ class RecoveryEntry {
   /// Encrypted swelling photo in the Vault files, if one was taken.
   final String? photoId;
 
-  const RecoveryEntry({required this.kind, this.side, required this.value, required this.at, this.quality = 1, this.photoId});
+  /// What measured it: [methodMediaPipe] (the original face mesh) or
+  /// [methodGnm] (GNM's 729 face points). Values from different methods
+  /// are never compared with each other.
+  final String method;
+
+  static const methodMediaPipe = 'mp';
+  static const methodGnm = 'gnm';
+
+  const RecoveryEntry({
+    required this.kind,
+    this.side,
+    required this.value,
+    required this.at,
+    this.quality = 1,
+    this.photoId,
+    this.method = methodMediaPipe,
+  });
 
   RecoveryEntry withPhoto(String? id) =>
-      RecoveryEntry(kind: kind, side: side, value: value, at: at, quality: quality, photoId: id);
+      RecoveryEntry(kind: kind, side: side, value: value, at: at, quality: quality, photoId: id, method: method);
 
-  String get label => kind.sided && side != null ? '${side!.label} ${kind.label.toLowerCase()}' : kind.label;
+  String get label {
+    final base = kind.sided && side != null ? '${side!.label} ${kind.label.toLowerCase()}' : kind.label;
+    return method == methodGnm ? '$base (v2)' : base;
+  }
 
   String get valueLabel => kind.format(value);
 
@@ -122,6 +141,7 @@ class RecoveryEntry {
         'at': at.toUtc().toIso8601String(),
         'q': quality,
         if (photoId != null) 'img': photoId,
+        if (method != methodMediaPipe) 'm': method,
       };
 
   static RecoveryEntry? fromJson(Map<String, Object?> j) {
@@ -136,6 +156,7 @@ class RecoveryEntry {
       at: at.toLocal(),
       quality: (j['q'] as num?)?.toDouble() ?? 1,
       photoId: j['img'] as String?,
+      method: (j['m'] as String?) ?? methodMediaPipe,
     );
   }
 }
@@ -200,7 +221,8 @@ class RecoverySeries {
   static List<RecoverySeries> group(List<RecoveryEntry> all) {
     final by = <String, List<RecoveryEntry>>{};
     for (final e in all) {
-      (by['${e.kind.name}|${e.side?.name}'] ??= []).add(e);
+      // Different methods start their own series (own week 1).
+      (by['${e.kind.name}|${e.side?.name}|${e.method}'] ??= []).add(e);
     }
     return [
       for (final v in by.values) RecoverySeries(v.first.kind, v.first.side, v..sort((a, b) => a.at.compareTo(b.at))),
@@ -302,17 +324,22 @@ class RecoveryMath {
 /// usable frames, then keeps the median of its five best.
 class RecoveryCapture {
   static const tries = 3;
-  static const tryFrames = 45;
+  static const defaultTryFrames = 45;
+
+  /// GNM's face points are slower per frame but steadier: fewer frames.
+  static const gnmTryFrames = 8;
 
   final RecoveryKind kind;
   final BodySide? side;
+  final int tryFrames;
+  final String method;
 
   int _try = 0;
   final List<double> _frames = [];
   final List<double> _results = [];
   int _seen = 0, _used = 0;
 
-  RecoveryCapture(this.kind, {this.side});
+  RecoveryCapture(this.kind, {this.side, this.tryFrames = defaultTryFrames, this.method = RecoveryEntry.methodMediaPipe});
 
   bool get done => _try >= tries;
   int get currentTry => _try + 1;
@@ -350,7 +377,14 @@ class RecoveryCapture {
   RecoveryEntry? result(DateTime at) {
     if (!done) return null;
     final s = [..._results]..sort();
-    return RecoveryEntry(kind: kind, side: side, value: s[s.length ~/ 2], at: at, quality: _seen == 0 ? 0 : _used / _seen);
+    return RecoveryEntry(
+      kind: kind,
+      side: side,
+      value: s[s.length ~/ 2],
+      at: at,
+      quality: _seen == 0 ? 0 : _used / _seen,
+      method: method,
+    );
   }
 }
 

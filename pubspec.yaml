@@ -45,6 +45,13 @@ dependencies:
   cryptography: ^2.9.0
   # Registers the phone's native AES-GCM automatically (faster).
   cryptography_flutter: ^2.3.4
+  # GNM face-point model (Recovery check-ins): on-device LiteRT runtime,
+  # official successor to tflite_flutter. The 33 MB model is downloaded once
+  # (checked by SHA-256), not bundled. See lib/core/face/glr_model_store.dart.
+  flutter_litert: ^4.5.0
+  # Already in the tree via other packages; now used directly.
+  http: ^1.6.0
+  path_provider: ^2.1.6
   # 10.x: 11.x needs win32 6, which clashes with share_plus 10.
   flutter_secure_storage: ^10.3.4
   cunning_document_scanner: ^3.1.0
@@ -102,3 +109,5 @@ flutter:
     - assets/google_fonts/
     # 3D exercise clips + posters, made by tool/media/process_clips.py.
     - assets/clips/
+    # GNM average head for the Face check map (Apache 2.0, see NOTICE.txt).
+    - assets/face/

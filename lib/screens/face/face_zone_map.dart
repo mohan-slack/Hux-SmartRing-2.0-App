@@ -1,6 +1,8 @@
-/// Face check colour map: a drawn face outline (not the user's face) with
-/// each measured area shaded by how it changed since week 1. Blue =
-/// slimmer, orange = fuller, grey = within measuring noise.
+/// Face check colour map: a 3D model head (GNM's average head, not the
+/// user's face) with each measured area shaded by how it changed since
+/// week 1. Blue = slimmer, orange = fuller, grey = within measuring noise.
+/// Drag sideways to turn it. Falls back to a drawn outline if the model
+/// head can't load.
 library;
 
 import 'dart:math' as math;
@@ -8,14 +10,19 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/face/face_check.dart';
+import '../../core/face/face_mesh_asset.dart';
 import '../../theme/hux_tokens.dart';
+import 'face_head_painter.dart';
 
-class FaceZoneMap extends StatelessWidget {
+class FaceZoneMap extends StatefulWidget {
   /// Change per area, mm (negative = slimmer).
   final Map<FaceZone, double> changes;
   final double size;
 
-  const FaceZoneMap({super.key, required this.changes, this.size = 220});
+  /// Tests: skip loading the model head and draw the outline.
+  final bool outlineOnly;
+
+  const FaceZoneMap({super.key, required this.changes, this.size = 220, this.outlineOnly = false});
 
   static const slimmer = Color(0xFF2F7FE0);
   static const fuller = Color(0xFFE0782F);
@@ -27,6 +34,31 @@ class FaceZoneMap extends StatelessWidget {
     if (mm.abs() < FaceCheckSeries.noiseMm) return HuxColors.hairline;
     final t = (mm.abs() / fullAtMm).clamp(0.35, 1.0);
     return (mm < 0 ? slimmer : fuller).withValues(alpha: t);
+  }
+
+  @override
+  State<FaceZoneMap> createState() => _FaceZoneMapState();
+}
+
+class _FaceZoneMapState extends State<FaceZoneMap> {
+  FaceMeshAsset? _mesh;
+
+  /// Starting turn: a little to the side so cheeks and jaw show depth.
+  static const _startYaw = 0.35;
+  static const _maxYaw = 0.9;
+  double _yaw = _startYaw;
+
+  Map<FaceZone, double> get changes => widget.changes;
+  double get size => widget.size;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.outlineOnly) {
+      FaceMeshAsset.load().then((m) {
+        if (mounted && m != null) setState(() => _mesh = m);
+      });
+    }
   }
 
   String get _description {
@@ -55,17 +87,36 @@ class FaceZoneMap extends StatelessWidget {
           child: SizedBox(
             width: size,
             height: size * 1.2,
-            child: CustomPaint(painter: _FacePainter(changes, outline: HuxColors.mutedText)),
+            child: switch (_mesh) {
+              final mesh? => GestureDetector(
+                  onHorizontalDragUpdate: (d) =>
+                      setState(() => _yaw = (_yaw + d.delta.dx / size * 1.6).clamp(-_maxYaw, _maxYaw)),
+                  onDoubleTap: () => setState(() => _yaw = _startYaw),
+                  child: CustomPaint(
+                    painter: FaceHeadPainter(
+                      mesh: mesh,
+                      yaw: _yaw,
+                      skin: const Color(0xFFD9D6D2),
+                      zoneColors: {
+                        for (final e in changes.entries)
+                          if (FaceZoneMap.colorFor(e.value) != HuxColors.hairline) e.key: FaceZoneMap.colorFor(e.value),
+                      },
+                    ),
+                  ),
+                ),
+              null => CustomPaint(painter: _FacePainter(changes, outline: HuxColors.mutedText)),
+            },
           ),
         ),
         const SizedBox(height: 8),
         Wrap(spacing: 12, runSpacing: 4, alignment: WrapAlignment.center, children: [
-          key(slimmer, 'Slimmer'),
-          key(fuller, 'Fuller'),
+          key(FaceZoneMap.slimmer, 'Slimmer'),
+          key(FaceZoneMap.fuller, 'Fuller'),
           key(HuxColors.hairline, 'Within 1 mm'),
         ]),
         const SizedBox(height: 4),
-        Text('Since week 1 · drawn face, not a photo', style: muted),
+        Text(_mesh == null ? 'Since week 1 · drawn face, not a photo' : 'Since week 1 · model head, not your face · drag to turn',
+            style: muted),
       ],
     );
   }

@@ -13,7 +13,7 @@
 
 import 'dart:io' show Platform;
 
-import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kDebugMode;
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 import 'package:material_ui/material_ui.dart';
 import '../theme/hux_fonts.dart';
@@ -98,6 +98,7 @@ import 'gym/gym_session_screen.dart';
 import 'gym/gym_split_screen.dart';
 import 'gym/runners_stretch.dart';
 import 'gym/workout_settings_screen.dart';
+import 'face/accuracy_session_screen.dart';
 import 'plans/plan_detail_screen.dart';
 import 'plans/session_player_screen.dart';
 import 'mind/breathing_screen.dart';
@@ -1201,6 +1202,9 @@ class _AppShellState extends State<AppShell> {
           // Same menu in demo and real mode.
           row('sources', 'Data sources', Hux3D.phone, HuxColors.ringSteps),
           row('workouts', 'Workouts', Hux3D.dumbbell, HuxColors.ringHeart),
+          // Debug builds only: Phase 4 face accuracy sessions.
+          if (kDebugMode && widget.vaultService != null)
+            row('accuracy', 'Face accuracy (debug)', Hux3D.chart, HuxColors.accentIndigo),
           row('tips', 'Tips you turned off', Hux3D.bubble, HuxColors.accentIndigo),
           row('privacy', 'Privacy & account', Hux3D.shield, HuxColors.accentIndigo),
           if (widget.profileService != null) ...[
@@ -1335,6 +1339,10 @@ class _AppShellState extends State<AppShell> {
         await _openSources();
       case 'tips':
         await _openTipsOff();
+      case 'accuracy':
+        final vault = widget.vaultService;
+        if (!kDebugMode || vault == null) return;
+        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AccuracySessionScreen(vault: vault)));
       case 'workouts':
         final catalog = _clipCatalog ??= await ClipCatalog.load();
         if (!mounted) return;

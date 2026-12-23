@@ -1,0 +1,9 @@
+gnm_head_v4.bin is derived from GNM Head v4 (Google), the average
+template head, skin only, decimated, with HUX face-zone labels.
+Source: https://github.com/google/GNM (commit 2852a9917f9e50d3a92c683c710119e34c30dd26)
+Licence: Apache License, Version 2.0 - https://www.apache.org/licenses/LICENSE-2.0
+Changes: neck and inner surfaces removed, decimated to about 6,000
+triangles, per-vertex zone labels added (tool/face/export_gnm_assets.py).
+Citation: Ploumpis et al., "GNM Head: A Generative aNthropometric Model
+of the human head", arXiv:2607.23687, 2026.
+It is an average model head, not any real person's face.

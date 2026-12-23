@@ -75,6 +75,9 @@ Future<void> main() async {
       yield LicenseEntryWithLineBreaks(const ['google_fonts'], text);
     }
   });
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(const ['GNM Head (Google)'], await rootBundle.loadString('assets/face/NOTICE.txt'));
+  });
 
   if (!SupabaseConfig.isConfigured) {
     // Built without `--dart-define-from-file=.env` (or .env is empty).
